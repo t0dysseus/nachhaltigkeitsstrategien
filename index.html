@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landingpage – Buchstaben-Erde</title>
+<style>
+  :root{
+    --bg:#02060a;
+    --green:#39ff14;
+    --cyan:#00f0ff;
+    --frame-w:clamp(240px, 26vw, 460px);
+    --frame-h:clamp(160px, 27vh, 320px);
+    --gap:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);
+    font-family:"Courier New",ui-monospace,monospace;color:var(--cyan)}
+  body{
+    background:
+      radial-gradient(ellipse at center, #04131a 0%, var(--bg) 70%),
+      var(--bg);
+  }
+  /* feines Neon-Raster im Hintergrund */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(0,240,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,.045) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse at center, #000 20%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse at center, #000 20%, transparent 75%);
+  }
+
+  /* Glow hinter der Kugel (Größe/Position per JS) */
+  .halo{position:fixed;left:50%;top:50%;border-radius:50%;pointer-events:none;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(0,240,255,.10) 0%, rgba(57,255,20,.05) 45%, transparent 70%);}
+  .rim{position:fixed;left:50%;top:50%;border-radius:50%;pointer-events:none;
+    transform:translate(-50%,-50%);
+    border:1px solid rgba(0,240,255,.28);
+    box-shadow:0 0 18px rgba(0,240,255,.25), inset 0 0 30px rgba(57,255,20,.10);}
+
+  canvas#globe{position:fixed;inset:0;width:100%;height:100%;display:block;
+    touch-action:none;cursor:grab;z-index:1}
+  canvas#globe:active{cursor:grabbing}
+
+  svg#links{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+
+  /* ---------- Iframe-Rahmen ---------- */
+  .frame{position:fixed;width:var(--frame-w);height:var(--frame-h);z-index:3;
+    display:flex;flex-direction:column;background:#03090d;
+    border:1px solid var(--c);
+    box-shadow:0 0 6px var(--c), 0 0 22px color-mix(in srgb, var(--c) 45%, transparent),
+               inset 0 0 18px color-mix(in srgb, var(--c) 18%, transparent);}
+  .frame.cy{--c:var(--green)}
+  .frame.gr{--c:var(--green)}
+  .frame .bar{flex:0 0 22px;display:flex;align-items:center;gap:8px;padding:0 10px;
+    font-size:11px;letter-spacing:.08em;color:var(--c);
+    border-bottom:1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    text-shadow:0 0 8px var(--c);}
+  .frame .bar i{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+  .frame iframe{flex:1 1 auto;width:100%;border:0;background:#03090d;min-height:0}
+  .tl{top:var(--gap);left:var(--gap)}
+  .tr{top:var(--gap);right:var(--gap)}
+  .bl{bottom:var(--gap);left:var(--gap)}
+  .br{bottom:var(--gap);right:var(--gap)}
+
+  /* ---------- Vergrößern per Klick, Schließen per X ---------- */
+  .frame .cover{position:absolute;inset:0;z-index:2;cursor:zoom-in;transition:box-shadow .2s}
+  .frame .cover:hover{box-shadow:inset 0 0 30px color-mix(in srgb, var(--c) 45%, transparent)}
+  .frame.open .cover{display:none}
+  .frame .x{display:none;margin-left:auto;width:20px;height:20px;padding:0;border-radius:50%;
+    background:transparent;border:1px solid var(--c);color:var(--c);font:inherit;font-size:11px;line-height:1;
+    cursor:pointer;text-shadow:0 0 8px var(--c);box-shadow:0 0 8px color-mix(in srgb, var(--c) 60%, transparent)}
+  .frame .x:hover{background:color-mix(in srgb, var(--c) 25%, transparent)}
+  .frame.open .x{display:block}
+  .frame.open{top:5vh;left:5vw;right:auto;bottom:auto;width:90vw;height:90vh;z-index:10}
+  .frame.open .bar{flex-basis:30px;font-size:13px}
+  .veil{position:fixed;inset:0;z-index:9;background:rgba(2,6,10,.8);backdrop-filter:blur(3px);
+    opacity:0;pointer-events:none;transition:opacity .35s}
+  .veil.on{opacity:1;pointer-events:auto}
+
+  .hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;
+    font-size:11px;letter-spacing:.12em;color:rgba(0,240,255,.55);pointer-events:none;
+    text-shadow:0 0 8px rgba(0,240,255,.6)}
+
+  @media (orientation:portrait){
+    :root{--frame-w:calc(50vw - 22px);--frame-h:22vh;--gap:10px}
+    .frame .bar{flex-basis:18px;font-size:10px}
+  }
+  @media (prefers-reduced-motion:reduce){ .pulse{animation:none!important} }
+</style>
+</head>
+<body>
+
+<div class="halo" id="halo"></div>
+<div class="rim" id="rim"></div>
+<canvas id="globe"></canvas>
+<svg id="links" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ======================================================================= -->
+<!-- ==================== IFRAME-BLOCK  START  (HIER EINFÜGEN) ============= -->
+<!-- ======================================================================= -->
+<!--
+  So bindest du deine Inhalte ein:
+  1. Lösche bei dem jeweiligen <iframe> das komplette Attribut  srcdoc="..."
+     (srcdoc hat Vorrang vor src!)
+  2. Trage stattdessen deine Datei ein, z. B.  src="Node-Puzzle.html"
+  Reihenfolge: 1 = oben links, 2 = oben rechts, 3 = unten links, 4 = unten rechts
+-->
+
+<!-- IFRAME 1 · oben links -->
+<div class="frame tl cy" id="frame1">
+  <div class="bar"><i></i>Multi-Level-Perspektive</div>
+  <iframe title="Format 1"
+    srcdoc="<body style='margin:0;background:#03090d;color:#39ff14;font:14px monospace;display:grid;place-items:center;height:100vh'>IFRAME 1 – hier einfügen</body>"
+    src=""></iframe>
+</div>
+
+<!-- IFRAME 2 · oben rechts -->
+<div class="frame tr gr" id="frame2">
+  <div class="bar"><i></i>Donut</div>
+  <iframe title="Format 2"
+    srcdoc="<body style='margin:0;background:#03090d;color:#39ff14;font:14px monospace;display:grid;place-items:center;height:100vh'>IFRAME 2 – hier einfügen</body>"
+    src=""></iframe>
+</div>
+
+<!-- IFRAME 3 · unten links -->
+<div class="frame bl gr" id="frame3">
+  <div class="bar"><i></i>Gen Beta</div>
+  <iframe title="Format 3"
+    srcdoc="<body style='margin:0;background:#03090d;color:#39ff14;font:14px monospace;display:grid;place-items:center;height:100vh'>IFRAME 3 – hier einfügen</body>"
+    src=""></iframe>
+</div>
+
+<!-- IFRAME 4 · unten rechts -->
+<div class="frame br cy" id="frame4">
+  <div class="bar"><i></i>FORMAT 4</div>
+  <iframe title="Format 4"
+    srcdoc="<body style='margin:0;background:#03090d;color:#39ff14;font:14px monospace;display:grid;place-items:center;height:100vh'>IFRAME 4 – hier einfügen</body>"
+    src=""></iframe>
+</div>
+
+<!-- ======================================================================= -->
+<!-- ==================== IFRAME-BLOCK  ENDE ================================ -->
+<!-- ======================================================================= -->
+
+<div class="hint">ZIEHEN ZUM DREHEN</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  /* ---------- Grundaufbau ---------- */
+  const canvas = document.getElementById('globe');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  const PR = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(PR);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const FOV    = 40;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+
+  const tilt = new THREE.Group();          // Neigung der Erdachse
+  tilt.rotation.x = 0.35;
+  tilt.rotation.z = 0.18;
+  const spin = new THREE.Group();          // Eigenrotation (Ankerpunkte hängen hier dran)
+  tilt.add(spin);
+  scene.add(tilt);
+
+  const R = 1;
+  const toXYZ = (lat, lon, r = R) => {
+    const la = lat * Math.PI/180, lo = lon * Math.PI/180;
+    return new THREE.Vector3(Math.cos(la)*Math.sin(lo), Math.sin(la), Math.cos(la)*Math.cos(lo)).multiplyScalar(r);
+  };
+
+  /* ---------- grobe Kontinente (lon, lat) ---------- */
+  const LAND = [
+    // Nordamerika
+    [[-168,66],[-160,71],[-140,70],[-125,70],[-95,72],[-82,69],[-62,60],[-55,52],[-66,45],[-70,42],[-76,35],[-81,30],[-80,25],[-84,30],[-90,29],[-97,26],[-97,20],[-91,18],[-87,21],[-88,15],[-83,10],[-78,8],[-85,10],[-92,14],[-105,20],[-110,24],[-113,31],[-117,33],[-122,37],[-124,42],[-124,48],[-130,55],[-140,60],[-150,61],[-158,57],[-165,60]],
+    // Baffin / Victoria
+    [[-80,73],[-62,67],[-65,63],[-78,64]],
+    [[-120,72],[-100,73],[-100,69],[-118,69]],
+    // Grönland
+    [[-73,78],[-60,82],[-30,83],[-18,76],[-22,70],[-40,62],[-50,64],[-56,70]],
+    // Island
+    [[-24,64],[-14,64],[-14,66],[-22,66]],
+    // Südamerika
+    [[-77,8],[-72,12],[-62,10],[-52,5],[-50,0],[-44,-2],[-35,-6],[-39,-14],[-41,-22],[-48,-26],[-54,-34],[-58,-38],[-65,-41],[-66,-47],[-69,-52],[-68,-55],[-73,-52],[-74,-45],[-73,-37],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0]],
+    // Eurasien
+    [[-9,37],[-9,43],[-1,46],[-4,48],[2,51],[8,54],[10,57],[8,58],[5,60],[5,62],[14,68],[22,70],[30,70],[40,67],[44,68],[60,69],[70,73],[80,73],[100,77],[112,74],[130,71],[140,72],[160,70],[170,70],[180,68],[180,65],[170,64],[163,60],[156,51],[155,58],[142,59],[138,54],[141,48],[135,43],[130,42],[129,35],[126,35],[125,39],[121,40],[122,37],[119,35],[121,31],[122,29],[117,23],[110,21],[106,20],[109,12],[105,9],[101,13],[100,8],[103,1],[100,6],[98,10],[98,16],[94,17],[92,22],[88,22],[86,20],[80,15],[77,8],[73,16],[72,21],[67,24],[60,25],[57,26],[50,30],[48,29],[50,26],[56,25],[59,22],[55,17],[44,12],[43,16],[39,21],[35,28],[34,30],[36,36],[27,37],[26,41],[23,40],[21,38],[19,42],[13,45],[16,40],[16,38],[12,42],[8,44],[3,43],[0,39],[-2,37],[-6,36]],
+    // Afrika
+    [[-17,21],[-13,28],[-6,36],[10,37],[11,33],[20,31],[32,31],[33,27],[37,22],[43,12],[51,12],[48,5],[40,-3],[40,-10],[40,-16],[35,-24],[32,-29],[27,-34],[20,-35],[18,-32],[14,-23],[12,-17],[13,-8],[9,-1],[9,4],[4,6],[-8,4],[-13,8],[-17,14]],
+    // Madagaskar
+    [[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+    // Australien
+    [[114,-22],[122,-18],[130,-12],[136,-12],[137,-16],[142,-11],[146,-19],[153,-26],[150,-37],[141,-38],[135,-34],[129,-32],[115,-34]],
+    // Neuseeland
+    [[172,-34],[178,-38],[175,-41],[168,-46],[167,-45],[173,-41]],
+    // Indonesien / Neuguinea
+    [[95,5],[98,4],[106,-5],[102,-4]],
+    [[109,2],[117,7],[119,1],[116,-4],[110,-3]],
+    [[105,-6],[114,-8],[106,-8]],
+    [[131,-1],[141,-3],[150,-10],[141,-9],[135,-4]],
+    // Japan
+    [[130,31],[135,34],[141,36],[142,41],[140,40],[136,36],[131,34]],
+    // Großbritannien / Irland
+    [[-5,50],[1,51],[2,53],[-2,57],[-3,59],[-6,57],[-3,54],[-5,52]],
+    [[-10,52],[-6,52],[-6,55],[-10,54]]
+  ];
+  const inPoly = (lon, lat, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  };
+  const isLand = (lon, lat) => lat < -68 || LAND.some(p => inPoly(lon, lat, p));
+
+  /* ---------- Buchstaben-Atlas (8 x 4 Zeichen) ---------- */
+  const CELL = 48, COLS = 8, ROWS = 4;
+  const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345';
+  const ac = document.createElement('canvas');
+  ac.width = COLS * CELL; ac.height = ROWS * CELL;
+  const actx = ac.getContext('2d');
+  actx.font = '700 34px "Courier New", monospace';
+  actx.textAlign = 'center'; actx.textBaseline = 'middle';
+  actx.fillStyle = '#fff';
+  for (let i = 0; i < CHARS.length; i++) {
+    actx.fillText(CHARS[i], (i % COLS + .5) * CELL, (Math.floor(i / COLS) + .5) * CELL + 2);
+  }
+  const atlas = new THREE.CanvasTexture(ac);
+  atlas.anisotropy = 4;
+
+  /* ---------- Punkte auf der Kugel (Fibonacci) ---------- */
+  const N = 7000;
+  const pos = [], glyph = [], col = [], seed = [];
+  const CY = [0.0, 0.94, 1.0], GR = [0.22, 1.0, 0.08];   // Wasser = cyan, Land = grün
+  const GA = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - 2 * (i + .5) / N;
+    const rr = Math.sqrt(1 - y * y);
+    const ph = i * GA;
+    const x = Math.cos(ph) * rr, z = Math.sin(ph) * rr;
+    const lat = Math.asin(y) * 180 / Math.PI;
+    const lon = Math.atan2(x, z) * 180 / Math.PI;
+    const land = isLand(lon, lat);
+    const pacific = (lon > 135 || lon < -95) && Math.abs(lat) < 55;
+    if (!land && Math.random() > (pacific ? 0.6 : 0.32)) continue;   // Ozeane: spärlich, Pazifik dichter
+    pos.push(x * R, y * R, z * R);
+    glyph.push(Math.floor(Math.random() * CHARS.length));
+    const c = land ? GR : CY;
+    col.push(c[0], c[1], c[2]);
+    seed.push(Math.random());
+  }
+  // Inselstaaten und Inselgruppen: kleine grüne Buchstaben-Cluster [lat, lon, Anzahl]
+  const ISLANDS = [
+    [20,-157,5],[7,171,4],[1,173,3],[2,-157,3],[-8,179,3],[-17.7,178,5],[-13.8,-172,3],[-21,-175,3],
+    [-16,167,4],[-9,160,5],[-21.5,165.5,4],[7.5,134.5,3],[7,158,4],[14,145,3],[-17.5,-149.5,5],
+    [-21,-159.7,3],[-0.5,166.9,2],[-27,-109.4,2],[-0.7,-90.5,3],
+    [16,121,5],[11,123,4],[8,125,4],[23.7,121,3],[3,73,3],[7.5,80.7,4],[21.7,-79,4],[19,-71,3]
+  ];
+  ISLANDS.forEach(([la, lo, k]) => {
+    for (let q = 0; q < k; q++) {
+      const p = toXYZ(la + (Math.random() - .5) * 4.4, lo + (Math.random() - .5) * 4.4 / Math.max(.3, Math.cos(la * Math.PI / 180)));
+      pos.push(p.x, p.y, p.z);
+      glyph.push(Math.floor(Math.random() * CHARS.length));
+      col.push(GR[0], GR[1], GR[2]);
+      seed.push(Math.random());
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('aGlyph',   new THREE.Float32BufferAttribute(glyph, 1));
+  geo.setAttribute('aColor',   new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aSeed',    new THREE.Float32BufferAttribute(seed, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uAtlas: {value: atlas},
+      uSize:  {value: 12},
+      uDist:  {value: 4},
+      uTime:  {value: 0}
+    },
+    vertexShader: `
+      attribute float aGlyph; attribute vec3 aColor; attribute float aSeed;
+      uniform float uSize, uDist, uTime;
+      varying float vGlyph; varying vec3 vColor; varying float vAlpha;
+      void main(){
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec3 n  = normalize(mat3(modelMatrix) * position);
+        vec3 v  = normalize(cameraPosition - wp.xyz);
+        float f = dot(n, v);
+        vAlpha  = mix(0.10, 1.0, smoothstep(-0.05, 0.35, f));
+        vAlpha *= 0.82 + 0.18 * sin(uTime * 2.0 + aSeed * 40.0);
+        vec4 mv = viewMatrix * wp;
+        gl_Position  = projectionMatrix * mv;
+        gl_PointSize = uSize * uDist / -mv.z * (0.75 + 0.35 * max(f, 0.0));
+        vGlyph = aGlyph; vColor = aColor;
+      }`,
+    fragmentShader: `
+      uniform sampler2D uAtlas;
+      varying float vGlyph; varying vec3 vColor; varying float vAlpha;
+      void main(){
+        float c = mod(vGlyph, 8.0);
+        float r = floor(vGlyph / 8.0);
+        vec2 uv = vec2((c + gl_PointCoord.x) / 8.0, 1.0 - (r + gl_PointCoord.y) / 4.0);
+        float a = texture2D(uAtlas, uv).a;
+        if (a < 0.03) discard;
+        gl_FragColor = vec4(vColor * 1.35, a * vAlpha);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  spin.add(new THREE.Points(geo, mat));
+
+  /* ---------- Fixpunkte auf der Kugel + Linien (SVG) ---------- */
+  // Reihenfolge = Iframe 1..4. Lat/Lon beliebig änderbar.
+  const ANCHORS = [
+    {lat: 42,  lon: -95,  frame: 'frame1', corner: 'br', color: '#39ff14'}, // Iframe 1 (oben links)
+    {lat: 35,  lon: 105,  frame: 'frame2', corner: 'bl', color: '#39ff14'}, // Iframe 2 (oben rechts)
+    {lat: -15, lon: -60,  frame: 'frame3', corner: 'tr', color: '#39ff14'}, // Iframe 3 (unten links)
+    {lat: -25, lon: 135,  frame: 'frame4', corner: 'tl', color: '#39ff14'}  // Iframe 4 (unten rechts)
+  ];
+  const svg = document.getElementById('links');
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+
+  ANCHORS.forEach(a => {
+    a.obj = new THREE.Object3D();
+    a.obj.position.copy(toXYZ(a.lat, a.lon, R * 1.002));
+    spin.add(a.obj);                                   // bewegt sich mit der Kugel
+    a.el   = document.getElementById(a.frame);
+    a.line = mk('path',   {fill:'none', stroke:a.color, 'stroke-width':1.2, filter:'url(#glow)'});
+    a.ring = mk('circle', {r:9,  fill:'none', stroke:a.color, 'stroke-width':1, filter:'url(#glow)'});
+    a.dot  = mk('circle', {r:3.5, fill:a.color, filter:'url(#glow)'});
+    a.end  = mk('rect',   {width:7, height:7, fill:a.color, filter:'url(#glow)'});
+    a.col = new THREE.Color(a.color);
+    a.ex = null; a.ey = 0; a.tgt = null; a.last = null;
+    a.hold = 0; a.holdT = 1.5; a.cool = 1.0 + Math.random() * 2.2; a.op = 0.2; a.flash = 0;
+  });
+
+  /* ---------- Rahmen: Klick vergrößert, X / Esc / Klick daneben schließt ---------- */
+  const veil = document.createElement('div'); veil.className = 'veil'; document.body.appendChild(veil);
+  let openFrame = null;
+  function setOpen(fr, open) {
+    const first = fr.getBoundingClientRect();
+    fr.classList.toggle('open', open);
+    veil.classList.toggle('on', open);
+    openFrame = open ? fr : null;
+    const last = fr.getBoundingClientRect();
+    fr.style.transition = 'none'; fr.style.transformOrigin = '0 0';
+    fr.style.transform = `translate(${first.left - last.left}px,${first.top - last.top}px) scale(${first.width / last.width},${first.height / last.height})`;
+    fr.getBoundingClientRect();
+    fr.style.transition = 'transform .45s cubic-bezier(.2,.8,.2,1)';
+    fr.style.transform = '';
+    setTimeout(() => { fr.style.transition = ''; fr.style.transformOrigin = ''; }, 500);
+  }
+  document.querySelectorAll('.frame').forEach(fr => {
+    const cover = document.createElement('div'); cover.className = 'cover'; cover.title = 'Vergrößern'; fr.appendChild(cover);
+    const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '✕';
+    x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen'); fr.querySelector('.bar').appendChild(x);
+    cover.addEventListener('click', () => setOpen(fr, true));
+    x.addEventListener('click', e => { e.stopPropagation(); setOpen(fr, false); });
+  });
+  veil.addEventListener('click', () => { if (openFrame) setOpen(openFrame, false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && openFrame) setOpen(openFrame, false); });
+
+  /* ---------- Größe ---------- */
+  const halo = document.getElementById('halo'), rim = document.getElementById('rim');
+  let W = 1, H = 1, PXU = 300;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    const portrait = H > W;
+    const target = portrait ? Math.min(W * 0.84, H * 0.5) : Math.min(W * 0.44, H * 0.74); // Durchmesser in px
+    const k = (target / H) * Math.tan(FOV * Math.PI / 360);
+    const d = R * Math.sqrt(1 + 1 / (k * k));          // Kamera-Abstand: Silhouette = target
+    camera.position.set(0, 0, d);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    mat.uniforms.uDist.value = d;
+    mat.uniforms.uSize.value = (target / 2) * 0.056 * PR;
+    PXU = target / 2;
+    rim.style.width = rim.style.height = target + 'px';
+    halo.style.width = halo.style.height = target * 1.9 + 'px';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ---------- Drehen per Ziehen ---------- */
+  const AUTO = 0.14;
+  let vel = AUTO, dragging = false, lx = 0, ly = 0, lt = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; lt = performance.now(); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const now = performance.now(), dt = Math.max(1, now - lt) / 1000;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    spin.rotation.y += dx * 0.006;
+    tilt.rotation.x = Math.max(-0.9, Math.min(0.9, tilt.rotation.x + dy * 0.004));
+    vel = (dx * 0.006) / dt * 0.5 + vel * 0.5;
+    lx = e.clientX; ly = e.clientY; lt = now;
+  });
+  const endDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  /* ---------- Druck: rote Blasen auf der Erde, Linien lösen sie nacheinander ---------- */
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), tc = new THREE.Vector3();
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  const bubTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 60);
+    g.addColorStop(0, 'rgba(255,255,255,.40)');
+    g.addColorStop(.55, 'rgba(255,255,255,.16)');
+    g.addColorStop(.80, 'rgba(255,255,255,.80)');
+    g.addColorStop(.90, 'rgba(255,255,255,.30)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const RED = new THREE.Color(0xff3d71);
+  const bubbles = [], MAXB = 18;
+  let spawnT = 0.8, clock = 0;
+
+  function spawnBubble() {
+    let lat, lon, tries = 0;
+    if (Math.random() < 0.3) {             // Inselstaaten besonders oft betroffen
+      const is = ISLANDS[Math.floor(Math.random() * ISLANDS.length)];
+      lat = is[0] + (Math.random() - .5) * 3; lon = is[1] + (Math.random() - .5) * 3;
+    } else do {                            // sonst bevorzugt an Land
+      lat = Math.asin(Math.random() * 1.7 - 0.85) * 180 / Math.PI;
+      lon = Math.random() * 360 - 180;
+      tries++;
+    } while (tries < 8 && !isLand(lon, lat) && Math.random() < 0.85);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: bubTex, color: RED.clone(), transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    }));
+    sp.position.copy(toXYZ(lat, lon, R * 1.01));
+    sp.scale.set(0.0001, 0.0001, 1);
+    spin.add(sp);
+    const g = document.createElementNS(NS, 'g');
+    const mkE = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); g.appendChild(e); return e; };
+    const rays = [];
+    for (let i = 0; i < 10; i++) rays.push(mkE('line', {stroke: '#ff3d71', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-opacity': 0}));
+    const ring = () => mkE('circle', {fill: 'none', stroke: '#ff3d71', 'stroke-width': 1.5, 'stroke-opacity': 0});
+    const fx = {g, rays, r1: ring(), r2: ring(), rip: ring()};
+    svg.appendChild(g);
+    bubbles.push({fx, sp, age: 0, state: 'live', res: 0, claimed: null, dead: false,
+      ph: Math.random() * 6.28, size: 0.09 + Math.random() * 0.05, f: 0, sx: 0, sy: 0, tint: RED.clone()});
+  }
+
+  // Aufpop-Effekt: Strahlen und zwei Schockwellen-Ringe, danach ein leises Pulsieren
+  function drawFx(b, time, vis) {
+    const f = b.fx, u = PXU * b.size, cx = b.sx, cy = b.sy;
+    const bt = Math.min(1, b.age / 1.0), e = 1 - Math.pow(1 - bt, 2.4), ro = (1 - bt) * vis;
+    f.rays.forEach((l, i) => {
+      const an = b.ph + i * Math.PI * 2 / 10, c = Math.cos(an), sn = Math.sin(an);
+      const r0 = u * (1.0 + e * 0.9), r1 = u * (1.5 + e * 2.0);
+      l.setAttribute('x1', (cx + c * r0).toFixed(1)); l.setAttribute('y1', (cy + sn * r0).toFixed(1));
+      l.setAttribute('x2', (cx + c * r1).toFixed(1)); l.setAttribute('y2', (cy + sn * r1).toFixed(1));
+      l.setAttribute('stroke-opacity', (ro * 0.95).toFixed(2));
+    });
+    const set = (el, r, o) => { el.setAttribute('cx', cx.toFixed(1)); el.setAttribute('cy', cy.toFixed(1)); el.setAttribute('r', r.toFixed(1)); el.setAttribute('stroke-opacity', o.toFixed(2)); };
+    set(f.r1, u * (1 + e * 2.6), ro * 0.9);
+    const b2 = Math.max(0, Math.min(1, (b.age - 0.2) / 1.0));
+    set(f.r2, u * (1 + (1 - Math.pow(1 - b2, 2.4)) * 2.0), b.age < 0.2 ? 0 : (1 - b2) * vis * 0.7);
+    const rp = (time * 0.55 + b.ph) % 1;
+    set(f.rip, u * (1.1 + rp * 1.7), bt >= 1 ? (1 - rp) * 0.5 * vis : 0);
+  }
+
+  function updateLinks(time, dt) {
+    scene.updateMatrixWorld();
+    clock += dt;
+
+    // neue Blasen: Druck schwillt in Wellen an und ab
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      const wave = 0.5 + 0.5 * Math.sin(clock * 0.25);
+      spawnT = 0.35 + (1 - wave) * 0.9 + Math.random() * 0.3;
+      if (bubbles.filter(b => b.state === 'live').length < MAXB) spawnBubble();
+    }
+
+    // Blasen aktualisieren
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.age += dt;
+      b.sp.getWorldPosition(v);
+      n.copy(v).normalize();
+      tc.copy(camera.position).sub(v).normalize();
+      b.f = n.dot(tc);
+      v.project(camera);
+      b.sx = (v.x * .5 + .5) * W; b.sy = (-v.y * .5 + .5) * H;
+      const vis = smooth(-0.02, 0.28, b.f);
+      let s, o;
+      if (b.state === 'live') {
+        drawFx(b, time, vis);
+        const pop = Math.min(1, b.age / 0.45), e = 1 - Math.pow(1 - pop, 3);
+        s = b.size * e * (1 + 0.25 * Math.sin(pop * Math.PI)) * (1 + 0.08 * Math.sin(time * 4 + b.ph));
+        o = vis * (0.6 + 0.25 * Math.sin(time * 5 + b.ph)) * Math.min(1, b.age / 0.25);
+        if (b.claimed) { s *= 1 + 0.12 * Math.sin(time * 16); o = Math.min(1, o + 0.25); }
+      } else {
+        b.res += dt / 0.6;
+        const t = Math.min(1, b.res);
+        s = b.size * (1 + 1.8 * t);
+        o = vis * (1 - t) * 0.9;
+        b.sp.material.color.copy(RED).lerp(b.tint, Math.min(1, t * 3));
+        if (b.fx.g.style.display !== 'none') b.fx.g.style.display = 'none';
+        if (t >= 1) { b.fx.g.remove(); spin.remove(b.sp); b.sp.material.dispose(); b.dead = true; bubbles.splice(i, 1); continue; }
+      }
+      b.sp.scale.set(s, s, 1);
+      b.sp.material.opacity = o;
+    }
+
+    // Linien
+    ANCHORS.forEach(a => {
+      if (a.el.classList.contains('open')) {          // Rahmen vergrößert: Linie ruht
+        if (a.tgt) { if (a.tgt.claimed === a) a.tgt.claimed = null; a.tgt = null; }
+        a.last = null; a.cool = 0.6;
+        a.line.setAttribute('stroke-opacity', 0); a.dot.setAttribute('opacity', 0);
+        a.ring.setAttribute('opacity', 0); a.end.setAttribute('opacity', 0);
+        return;
+      }
+      a.end.setAttribute('opacity', 1);
+      a.obj.getWorldPosition(v);
+      n.copy(v).normalize();
+      tc.copy(camera.position).sub(v).normalize();
+      const f = n.dot(tc);
+      v.project(camera);
+      const hx = (v.x * .5 + .5) * W, hy = (-v.y * .5 + .5) * H, hvis = smooth(-0.02, 0.28, f);
+
+      const r = a.el.getBoundingClientRect();
+      const sx = a.corner.includes('l') ? r.left : r.right;
+      const sy = a.corner.includes('t') ? r.top  : r.bottom;
+
+      // Ziel verloren (gelöst oder auf die Rückseite gedreht)?
+      if (a.tgt && (a.tgt.state !== 'live' || a.tgt.f < 0.08)) {
+        if (a.tgt.claimed === a) a.tgt.claimed = null;
+        a.tgt = null; a.cool = 0.1;
+      }
+      // nächsten Punkt wählen: der nächstgelegene freie auf der Vorderseite
+      if (!a.tgt) {
+        a.cool -= dt;
+        if (a.cool <= 0) {
+          let best = null, bd = 1e9;
+          for (const b of bubbles) {
+            if (b.state !== 'live' || b.claimed || b.f < 0.3 || b.age < 0.5) continue;
+            const d = Math.hypot(b.sx - sx, b.sy - sy) * (0.85 + Math.random() * 0.3);
+            if (d < bd) { bd = d; best = b; }
+          }
+          if (best) { a.tgt = best; best.claimed = a; a.hold = 0; a.holdT = 1.3 + Math.random() * 1.0; a.last = null; }
+          else a.cool = 0.2;
+        }
+      }
+
+      let tx = hx, ty = hy, top = 0.18 + 0.82 * hvis, locked = false;
+      if (a.tgt) {
+        tx = a.tgt.sx; ty = a.tgt.sy; top = 0.3 + 0.7 * smooth(0, 0.3, a.tgt.f);
+        if (a.ex !== null && Math.hypot(a.ex - tx, a.ey - ty) < 8) {
+          locked = true; a.hold += dt;
+          if (a.hold >= a.holdT) {                      // Blase lösen
+            const b = a.tgt;
+            b.state = 'resolve'; b.tint.copy(a.col); b.claimed = null;
+            a.last = b; a.tgt = null; a.flash = 1; a.cool = 0.3 + Math.random() * 0.3;
+            locked = false;
+          }
+        }
+      } else if (a.last && !a.last.dead) {
+        tx = a.last.sx; ty = a.last.sy; top = 0.5;
+      }
+
+      if (a.ex === null) { a.ex = hx; a.ey = hy; }
+      const k = 1 - Math.exp(-dt * (a.tgt ? 22 : 9));   // schnell = Sprung
+      a.ex += (tx - a.ex) * k; a.ey += (ty - a.ey) * k;
+      a.op += (top - a.op) * (1 - Math.exp(-dt * 10));
+      a.flash = Math.max(0, a.flash - dt * 3);
+
+      const engaged = a.tgt || (a.last && !a.last.dead);
+      a.line.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} L${a.ex.toFixed(1)} ${a.ey.toFixed(1)}`);
+      a.line.setAttribute('stroke-opacity', a.op.toFixed(2));
+      a.line.setAttribute('stroke-width', (1.2 + 3.2 * a.flash).toFixed(2));
+      a.line.setAttribute('stroke-dasharray', (engaged || hvis > 0.5) ? 'none' : '3 7');
+      a.dot.setAttribute('cx', a.ex); a.dot.setAttribute('cy', a.ey);
+      a.dot.setAttribute('opacity', a.op.toFixed(2));
+      const pulse = 1 + 0.35 * Math.sin(time * 3 + a.lat);
+      const rr = locked ? 8 + 16 * (1 - a.hold / a.holdT) : 8 * pulse;
+      a.ring.setAttribute('cx', a.ex); a.ring.setAttribute('cy', a.ey);
+      a.ring.setAttribute('r', (rr + a.flash * 14).toFixed(1));
+      a.ring.setAttribute('opacity', (a.op * 0.8).toFixed(2));
+      a.end.setAttribute('x', sx - 3.5); a.end.setAttribute('y', sy - 3.5);
+    });
+  }
+
+  /* ---------- Loop ---------- */
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    if (!dragging) {
+      spin.rotation.y += vel * dt;
+      vel += (AUTO - vel) * Math.min(1, dt * 1.2);
+    }
+    mat.uniforms.uTime.value = now / 1000;
+    updateLinks(now / 1000, dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

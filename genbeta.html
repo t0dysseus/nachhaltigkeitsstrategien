@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gen Beta im System</title>
+<meta name="claude:search" content="Interaktive 3D-Visualisierung in Neongrün zum Thema Nachhaltigkeit. Eine Karte mit den Achsen Ort (lokal bis global) und Zeit (Alter 6 bis 40, gedehnt) zeigt Lehrkräfte, Eltern, Schulen, Natur, soziales Umfeld, Arbeitgeber, Hochschulen, Universitäten, Gesetze, Ministerien und NGOs. Gen Beta wird älter und verteilt sich als Schwarm in einer wachsenden Ellipse im Raum bis zu den Ökosystemen. Frei drehbar. Ähnlich wie eine Stakeholder-Map oder Systemkarte.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#39ff14;--bg:#030d07;--t:#d4ffd9;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 40%,#0a2414 0%,var(--bg) 70%);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none}
+h1{margin:0;font-size:21px;color:var(--g);text-shadow:0 0 14px var(--g),0 0 32px rgba(57,255,20,.5)}
+header p{margin:3px 0 0;font-size:12px;opacity:.7}
+#panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(820px,calc(100% - 24px));box-sizing:border-box;background:rgba(5,25,12,.74);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:14px;padding:12px 14px;box-shadow:0 0 24px rgba(57,255,20,.25),inset 0 0 18px rgba(57,255,20,.08)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:#aaffb8}
+button{background:transparent;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:6px 16px;font-size:12px;cursor:pointer;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 8px rgba(57,255,20,.18);transition:.2s}
+button:hover{background:rgba(57,255,20,.16);box-shadow:0 0 22px var(--g)}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--g);filter:drop-shadow(0 0 4px var(--g))}
+#pct{min-width:105px;text-align:right;color:var(--g);font-weight:600}
+.m{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;font-size:12px;margin-top:8px}
+.m i{display:block;height:8px;border-radius:5px;background:rgba(57,255,20,.12);overflow:hidden}
+.m em{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a8f2a,var(--g));box-shadow:0 0 10px var(--g);border-radius:5px}
+#st{margin-top:10px;font-size:13px;color:var(--g);text-shadow:0 0 8px rgba(57,255,20,.6)}
+</style>
+<style>
+/* HUD standardmäßig aus, Taste T blendet leicht versetzt ein/aus */
+:is(header,#panel,#info,.cd,.lab){opacity:0;visibility:hidden;translate:var(--ox,0) var(--oy,10px);transition:opacity .3s ease,translate .3s ease,visibility 0s linear .3s,color .3s,border-color .3s,box-shadow .3s}
+body.hud-on :is(header,#panel,#info,.cd,.lab){opacity:1;visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s),color .3s,border-color .3s,box-shadow .3s}
+header{--oy:-14px}#panel{--oy:22px}#info{--ox:22px;--oy:0px}.cd{--ox:-22px;--oy:0px}.cd.r{--ox:22px}.lab{--oy:8px}
+</style>
+</head>
+<body>
+<header><h1>Gen Beta im System</h1><p>Wie sich eine Generation mit dem Alter im Raum verteilt.</p></header>
+<div id="panel">
+<div class="row"><button id="go">▶ Start</button><button id="rs">↺ Zurück</button><span>Zeit</span><input id="sl" type="range" min="0" max="1000" value="0"><span id="pct">Alter 6 Jahre</span></div>
+<div class="m"><span>Räumliche Streuung</span><i><em id="mt"></em></i></div>
+<div id="st"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const G=0x39ff14,$=id=>document.getElementById(id),sm=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x));
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,300),world=new THREE.Group();scene.add(world);
+let zoom=1;
+function placeCam(){const d=Math.max(22,28/cam.aspect)*zoom;cam.position.set(0,-.6,d);cam.lookAt(0,-.6,0)}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();placeCam()}
+
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(220,255,210,1)');g.addColorStop(.25,'rgba(57,255,20,.55)');g.addColorStop(1,'rgba(57,255,20,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const GT=glowTex();
+const LB=[];
+function label(t,px,col,bold){const c=document.createElement('canvas');const x=c.getContext('2d');const f=(bold?'600 ':'400 ')+px*2+'px system-ui,"Segoe UI",sans-serif';x.font=f;const w=Math.ceil(x.measureText(t).width)+60;c.width=w;c.height=px*2+60;x.font=f;x.textBaseline='middle';x.textAlign='center';x.shadowColor='#39ff14';x.fillStyle=col||'#d8ffe0';x.shadowBlur=24;x.fillText(t,w/2,c.height/2);x.shadowBlur=10;x.fillText(t,w/2,c.height/2);x.shadowBlur=0;x.fillText(t,w/2,c.height/2);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(w/80,c.height/80,1);s.userData.base=s.scale.clone();s.userData.v=0;s.material.opacity=0;LB.push(s);return s}
+function glow(p,size,op){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.copy(p);s.scale.set(size,size,1);return s}
+function neonLine(a,b,w,op){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),len=A.distanceTo(B),grp=new THREE.Group();
+[[w*9,.06],[w*4,.14],[w,.9]].forEach(([ww,o])=>{grp.add(new THREE.Mesh(new THREE.PlaneGeometry(len,ww),new THREE.MeshBasicMaterial({color:G,transparent:true,opacity:o*(op||1),blending:THREE.AdditiveBlending,depthWrite:false,side:2})))});
+grp.position.copy(A.clone().add(B).multiplyScalar(.5));grp.rotation.z=Math.atan2(B.y-A.y,B.x-A.x);return grp}
+function put(o,x,y,z){o.position.set(x,y,z||0);world.add(o);return o}
+
+// Koordinaten: x = Zeit (gedehnt, Alter 6 bis 40), y = Ort (lokal bis global)
+const X0=-8.6,X1=8.6,Y0=-5.4,YT=5.8;
+const AG=[6,12,18,25,40],UU=[0,.30,.50,.64,1];
+const ageU=a=>{for(let i=0;i<4;i++)if(a<=AG[i+1])return UU[i]+(UU[i+1]-UU[i])*(a-AG[i])/(AG[i+1]-AG[i]);return 1};
+const uAge=u=>{for(let i=0;i<4;i++)if(u<=UU[i+1])return AG[i]+(AG[i+1]-AG[i])*(u-UU[i])/(UU[i+1]-UU[i]);return 40};
+const xOfU=u=>X0+(X1-X0)*u,xOfAge=a=>xOfU(ageU(a));
+const Sf=u=>Math.pow(sm(cl(u)),.85);
+const envY=x=>Y0+(YT-Y0)*Sf((x-X0)/(X1-X0));
+
+// Achsen
+world.add(neonLine([-10,-6.6,0],[-10,6.8,0],.05));
+world.add(neonLine([-10,-6.6,0],[10.4,-6.6,0],.05));
+put(label('Ort',30,'#c8ffc0',1),-11.3,6.2);
+[['lokal',-5.2],['regional',-2.0],['national',1.4],['global',4.8]].forEach(([t,y])=>put(label(t,19,'#7dffa0',0),-11.6,y));
+put(label('Zeit →',24,'#c8ffc0',1),-11.7,-7.3);
+AG.forEach(a=>{const x=xOfAge(a);put(label(a===40?'40 Jahre':String(a),19,'#7dffa0',0),x,-7.3);world.add(neonLine([x,-6.6,0],[x,-6.95,0],.03,.8))});
+
+// Trichter: Streuung wächst mit der Zeit
+const pts=[],N0=80;for(let i=0;i<=N0;i++){const x=X0+(X1-X0)*i/N0;pts.push(new THREE.Vector3(x,envY(x),-.2))}
+const shp=new THREE.Shape();shp.moveTo(X0,Y0);pts.forEach(p=>shp.lineTo(p.x,p.y));shp.lineTo(X1,Y0);shp.closePath();
+const funnel=new THREE.Mesh(new THREE.ShapeGeometry(shp),new THREE.MeshBasicMaterial({color:G,transparent:true,opacity:.045,blending:THREE.AdditiveBlending,depthWrite:false,side:2}));funnel.position.z=-.3;world.add(funnel);
+const lm=o=>new THREE.LineBasicMaterial({color:G,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false});
+world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lm(.22)));
+const bright=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lm(.95));world.add(bright);
+world.add(neonLine([X0,Y0,0],[X1,Y0,0],.025,.45));
+
+// Knoten: [Name, Alter, Ort]
+const defs=[['Lehrkräfte',6.6,-5.2],['Eltern',7.8,-4.3],['Schulen',9,-3.5],
+['Wälder',10,-4.9],['Wiesen',10.8,-3.5],['Flüsse',11.4,-4.8],['Seen',11.9,-3.3],
+['Soziales Umfeld',15,-2.8],
+['Arbeitgeber',19.5,-1.6],['Hochschulen',21,-.4],['Universitäten',23,1],
+['Gesetze',26,1.2],['Regelwerk',27.5,1.9],['Ministerien',29,2.6],['NGOs',30.5,4]];
+const nodes=defs.map(([n,a,y],i)=>{const g=new THREE.Group();g.position.set(xOfAge(a),y,Math.sin(i*2.3)*1.2);
+const dot=glow(new THREE.Vector3(),.9,.9),l=label(n,21,'#d8ffe0',0);l.userData.node=true;l.position.set(0,-.75,0);g.add(dot,l);world.add(g);return {g,dot,l,n,ph:i,boost:0}});
+
+// Ökosysteme (weltweit, oben rechts)
+put(label('Ökosysteme',28,'#c8ffc0',1),7,6.7);
+const NE=650,ep=new Float32Array(NE*3),es=[];
+for(let i=0;i<NE;i++){const x=3+Math.random()*7,lo=envY(x)-1.5;ep[i*3]=x;ep[i*3+1]=lo+Math.random()*(6.4-lo);ep[i*3+2]=(Math.random()-.5)*8;es.push(Math.random()*6.28)}
+const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
+const em=new THREE.PointsMaterial({color:G,size:.14,map:GT,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});world.add(new THREE.Points(eg,em));
+
+// Gen Beta: Schwarm in einer wachsenden Ellipse (Querschnitt in Ort und Tiefe)
+const NS=380,sp=new Float32Array(NS*3),sc=new Float32Array(NS*3),mob=[],jx=[],ph=[],zr=[];
+for(let i=0;i<NS;i++){const m=Math.pow(Math.random(),.9);mob.push(m);jx.push((Math.random()+Math.random()+Math.random()-1.5)*.6);ph.push(Math.random()*6.28);zr.push(Math.random()*2-1);
+const c=new THREE.Color(0x2bd10f).lerp(new THREE.Color(0xe8ffe0),m*.8);sc[i*3]=c.r;sc[i*3+1]=c.g;sc[i*3+2]=c.b}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('color',new THREE.BufferAttribute(sc,3));
+world.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.3,map:GT,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})));
+// Ellipse als echter 3D-Ring im Schnitt von Ort und Tiefe
+const ell=new THREE.Group();world.add(ell);
+const cp=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;cp.push(new THREE.Vector3(0,Math.cos(a),Math.sin(a)))}
+[[1,.95],[1.035,.3],[1.08,.12]].forEach(([s,o])=>{const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(cp),lm(o));l.scale.set(1,s,s);ell.add(l)});
+ell.add(new THREE.Mesh(new THREE.CircleGeometry(1,64).rotateY(Math.PI/2),new THREE.MeshBasicMaterial({color:G,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:2})));
+const core=glow(new THREE.Vector3(),2.4,.9),gl=label('Gen Beta',22,'#ffffff',1);world.add(core,gl);
+
+// Sterne
+const st=[];for(let i=0;i<400;i++)st.push((Math.random()-.5)*120,(Math.random()-.5)*70,-20-Math.random()*40);
+const stg=new THREE.BufferGeometry();stg.setAttribute('position',new THREE.Float32BufferAttribute(st,3));
+scene.add(new THREE.Points(stg,new THREE.PointsMaterial({color:G,size:.12,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false})));
+
+// Zustand
+let t=0,playing=false,eco=0,ovT=0,ovTxt='',labelsOn=false,labelsT=0;window.__hudHook=v=>{labelsOn=v;labelsT=performance.now()};
+function setT(v){t=cl(v);$('sl').value=t*1000}
+function toggle(){if(t>=1)setT(0);playing=!playing;$('go').textContent=playing?'❚❚ Pause':'▶ Start'}
+$('go').onclick=toggle;
+$('rs').onclick=()=>{playing=false;setT(0);$('go').textContent='▶ Start'};
+$('sl').oninput=e=>{playing=false;$('go').textContent='▶ Start';setT(e.target.value/1000)};
+const phase=u=>u<.2?'Aufwachsen: Lehrkräfte, Eltern und Schulen prägen den Nahraum.':u<.3?'Natur vor Ort: Wälder, Wiesen, Flüsse und Seen werden erlebt.':u<.5?'Zwischen 12 und 18 gewinnt das soziale Umfeld an Gewicht.':u<.64?'Ab 18: Arbeitgeber, Hochschulen und Universitäten öffnen neue Räume.':u<.78?'Rahmen: Gesetze, Regelwerk und Ministerien (national) und NGOs (global) wirken ungefähr gleichzeitig.':'Erwachsen: Die Generation hat sich im Raum verteilt, bis in die Ökosysteme.';
+
+// Interaktion: frei drehbar
+let drag=null,rx=0,ry=0,trx=.12,try_=.35;const rc=new THREE.Raycaster(),m2=new THREE.Vector2(),cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;try_+=dx*.008;trx=Math.max(-1.4,Math.min(1.4,trx+dy*.006))});
+cv.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.moved>6)return;
+m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(m2,cam);
+const hit=rc.intersectObjects([core,gl,...nodes.map(n=>n.dot)],false)[0];if(!hit)return;
+if(hit.object===core||hit.object===gl)toggle();
+else{const n=nodes.find(n=>n.dot===hit.object);n.boost=1;ovT=performance.now()+3000;ovTxt=n.n+' · im Zusammenspiel mit Gen Beta'}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(1.8,Math.max(.5,zoom+e.deltaY*.001));placeCam()},{passive:false});
+let pinch=0;cv.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch){zoom=Math.min(1.8,Math.max(.5,zoom*pinch/d));placeCam()}pinch=d}},{passive:true});
+cv.addEventListener('touchend',()=>pinch=0);
+addEventListener('resize',resize);
+
+const clock=new THREE.Clock();
+function loop(){const dt=clock.getDelta(),T=clock.elapsedTime;
+if(playing){setT(t+dt/16);if(t>=1){playing=false;$('go').textContent='▶ Nochmal'}}
+rx+=(trx-rx)*.08;ry+=(try_-ry)*.08;world.rotation.set(rx,ry,0);
+const S=Sf(t),Xc=xOfU(t),top=Y0+(YT-Y0)*S,yc=(Y0+top)/2,A=(top-Y0)/2+1.2,B=1.1+2.8*S;
+for(let i=0;i<NS;i++){const y=Y0+(YT-Y0)*mob[i]*S+Math.sin(T*.8+ph[i])*.1*(.3+S);
+const hw=B*Math.sqrt(Math.max(0,1-Math.pow((y-yc)/A,2)));
+sp[i*3]=Xc+jx[i]*(.5+.7*t);sp[i*3+1]=y;sp[i*3+2]=(zr[i]*.85+Math.sin(T*.5+ph[i])*.1)*hw}
+sg.attributes.position.needsUpdate=true;
+bright.geometry.setDrawRange(0,Math.max(2,Math.round((N0+1)*t)));
+const nowMs=performance.now();
+LB.forEach((s,i)=>{const d=labelsOn?Math.min(i,26)*60:0,tg=labelsOn&&nowMs-labelsT>d?1:0;s.userData.v+=(tg-s.userData.v)*Math.min(1,dt*7);const v=s.userData.v;s.visible=v>.01;if(!s.userData.node){s.material.opacity=v;const q=.85+.15*v;s.scale.set(s.userData.base.x*q,s.userData.base.y*q,1)}});
+const pulse=1+Math.sin(T*3)*.03;
+ell.position.set(Xc,yc,0);ell.scale.set(1,A*pulse,B*pulse);
+core.position.set(Xc,Y0,0);core.material.opacity=t===0&&!playing?.6+.35*Math.sin(T*3):.95;
+gl.position.set(Xc,top+1.9,0);
+// Knoten reagieren auf die Dichte des Schwarms
+nodes.forEach(n=>{let c=0;const p=n.g.position;for(let i=0;i<NS;i++){const dx=sp[i*3]-p.x,dy=sp[i*3+1]-p.y;if(dx*dx+dy*dy<2.2)c++}
+n.boost=Math.max(n.boost-dt*.5,0);const k=Math.max(Math.min(1,c/9),n.boost)*(t>0?1:.3);
+const s=.9+k*1.1+Math.sin(T*1.5+n.ph)*.08;n.dot.scale.set(s,s,1);n.dot.material.opacity=.55+k*.45;
+const lv=n.l.userData.v,ls=(1+k*.25)*(.85+.15*lv);n.l.scale.set(n.l.userData.base.x*ls,n.l.userData.base.y*ls,1);n.l.material.opacity=(.6+k*.4)*lv;n.l.position.y=-.75-.35*(1-lv)});
+// Ökosysteme
+eco+=(sm(cl((t-.55)/.4))-eco)*.05;em.opacity=.25+eco*.65;em.size=.14+eco*.12;
+const pa=eg.attributes.position;for(let i=0;i<NE;i++){pa.array[i*3+1]+=Math.sin(T*.6+es[i])*.003*(1+eco*2);pa.array[i*3]+=Math.cos(T*.5+es[i])*.002}pa.needsUpdate=true;
+$('pct').textContent='Alter '+Math.round(uAge(t))+' Jahre';$('mt').style.width=(S*100)+'%';
+$('st').textContent=performance.now()<ovT?ovTxt:phase(t);
+renderer.render(scene,cam);requestAnimationFrame(loop)}
+resize();loop();
+</script>
+<script>
+(function(){var on=false;
+function setHud(v){on=v;document.querySelectorAll('header,#info,.cd,#panel,.lab').forEach(function(e,i){e.style.setProperty('--d',v?Math.min(i,24)*55+'ms':'0s')});document.body.classList.toggle('hud-on',v);if(window.__hudHook)window.__hudHook(v)}
+addEventListener('keydown',function(e){if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)setHud(!on)});
+})();
+</script>
+</body>
+</html>

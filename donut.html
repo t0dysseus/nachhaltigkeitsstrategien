@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Donut-Ökonomie 3D</title>
+<meta name="claude:search" content="Interaktive 3D-Visualisierung der Donut-Ökonomie (Doughnut Economics) nach Kate Raworth: soziales Fundament innen, ökologische Decke außen, dazwischen der sichere und gerechte Raum. Mit zwei Reglern für Soziale Versorgung und Ressourcendruck sieht man, welche der 12 sozialen Grundlagen unterschritten und welche der 9 planetaren Grenzen überschritten werden. Neongrün auf dunklem Hintergrund.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#39ff14;--bad:#ff3d71;--bg:#030d07;--t:#d4ffd9;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 40%,#0a2414 0%,var(--bg) 70%);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:10.5px;white-space:nowrap;color:var(--g);text-shadow:0 0 8px var(--g);transition:color .3s}
+.lab.bad{color:var(--bad);text-shadow:0 0 8px var(--bad)}
+.lab.big{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dffb0}
+header{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));max-width:420px;pointer-events:none}
+h1{margin:0;font-size:21px;color:var(--g);text-shadow:0 0 14px var(--g),0 0 32px rgba(57,255,20,.5)}
+header p{margin:4px 0 0;font-size:12px;opacity:.7}
+#panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(780px,calc(100% - 24px));box-sizing:border-box;background:rgba(5,25,12,.74);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:14px;padding:12px 14px;box-shadow:0 0 24px rgba(57,255,20,.25),inset 0 0 18px rgba(57,255,20,.08);max-height:44vh;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px}
+.s label{display:flex;justify-content:space-between;font-size:12px;color:#aaffb8}
+.s b{color:var(--g);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--g);filter:drop-shadow(0 0 4px var(--g))}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button{background:transparent;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 8px rgba(57,255,20,.18);transition:.2s}
+button:hover{background:rgba(57,255,20,.16);box-shadow:0 0 22px var(--g)}
+.m{display:grid;grid-template-columns:190px 1fr;gap:8px;align-items:center;font-size:12px;margin-top:8px}
+.m i{display:block;height:8px;border-radius:5px;background:rgba(57,255,20,.12);overflow:hidden}
+.m em{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a8f2a,var(--g));box-shadow:0 0 10px var(--g);border-radius:5px;transition:width .2s}
+#st{margin-top:10px;font-size:13px;color:var(--g);text-shadow:0 0 8px rgba(57,255,20,.6)}
+#info{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top,0px));width:min(290px,calc(100% - 28px));box-sizing:border-box;background:rgba(5,25,12,.78);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:12px;padding:10px 14px;box-shadow:0 0 22px rgba(57,255,20,.22);font-size:12.5px;pointer-events:none}
+#info h2{margin:0 0 6px;font-size:14px;color:var(--g);text-shadow:0 0 10px var(--g)}
+#info p{margin:0 0 6px}#info small{opacity:.65;font-size:11px}
+@media(max-width:700px){#info{top:auto;bottom:46vh;font-size:11.5px}header p{display:none}}
+</style>
+<style>
+/* HUD standardmäßig aus, Taste T blendet leicht versetzt ein/aus */
+:is(header,#panel,#info,.cd,.lab){opacity:0;visibility:hidden;translate:var(--ox,0) var(--oy,10px);transition:opacity .3s ease,translate .3s ease,visibility 0s linear .3s,color .3s,border-color .3s,box-shadow .3s}
+body.hud-on :is(header,#panel,#info,.cd,.lab){opacity:1;visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s),color .3s,border-color .3s,box-shadow .3s}
+header{--oy:-14px}#panel{--oy:22px}#info{--ox:22px;--oy:0px}.cd{--ox:-22px;--oy:0px}.cd.r{--ox:22px}.lab{--oy:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+<h1>Donut-Ökonomie und EcoQuest</h1>
+<p>Soziales Fundament innen, ökologische Decke außen, dazwischen der sichere und gerechte Raum.</p>
+</header>
+<div id="info"></div>
+<div id="panel">
+<div class="grid" id="sl"></div>
+<div class="row">
+<button data-p="0.6,0.6">Mangel</button>
+<button data-p="1.15,1.25">Überschreitung</button>
+<button data-p="1.15,0.8">Sicherer Raum</button>
+</div>
+<div class="m"><span id="t1">Soziale Grundlagen erfüllt</span><i><em id="m1"></em></i></div>
+<div class="m"><span id="t2">Planetare Grenzen eingehalten</span><i><em id="m2"></em></i></div>
+<div id="st"></div>
+<div style="margin-top:6px;font-size:11px;opacity:.65">Durchgezogene Strahlen: direkte Wirkung von EcoQuest. Gestrichelte Strahlen: indirekte Wirkung über Haltung und Handeln (eigene Zuordnung).</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var V=0.9,E=1.1,RI=2.3,RO=4.3,RQ=0.5,T=0.8;
+var SOC=['Nahrung','Gesundheit','Bildung','Einkommen und Arbeit','Frieden und Gerechtigkeit','Politische Teilhabe','Soziale Gleichheit','Geschlechtergleichheit','Wohnen','Netzwerke','Energie','Wasser'];
+var ECO=['Klimawandel','Ozeanversauerung','Chemische Verschmutzung','Stickstoff und Phosphor','Süßwasserentnahme','Landnutzung','Biodiversitätsverlust','Luftverschmutzung','Ozonschicht'];
+var cv=document.getElementById('c');
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+var Sc=new THREE.Scene(),Cam=new THREE.PerspectiveCamera(48,1,0.1,100),camZ=13;
+var Gp=new THREE.Group();Sc.add(Gp);
+var NEON=new THREE.Color(0x39ff14),BAD=new THREE.Color(0xff3d71),DIM=new THREE.Color(0x0e5a22);
+function mkTex(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');var g=x.createRadialGradient(64,64,0,64,64,64);
+g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+var GT=mkTex();
+function spr(col,sc){var m=new THREE.SpriteMaterial({map:GT,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});var s=new THREE.Sprite(m);s.scale.set(sc,sc,1);return s}
+var ADD={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false};
+
+// Ringe
+function ring(r,tube,op){var m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,160),new THREE.MeshBasicMaterial(Object.assign({color:NEON,opacity:op},ADD)));m.rotation.x=Math.PI/2;Gp.add(m);return m}
+ring(RI,.04,.95);ring(RI,.14,.14);ring(RO,.04,.95);ring(RO,.14,.14);
+var fg=new THREE.RingGeometry(RI,RO,128);fg.rotateX(-Math.PI/2);
+Gp.add(new THREE.Mesh(fg,new THREE.MeshBasicMaterial(Object.assign({color:NEON,opacity:.07,side:THREE.DoubleSide},ADD))));
+var cg=new THREE.CircleGeometry(RI,96);cg.rotateX(-Math.PI/2);
+var core=new THREE.Mesh(cg,new THREE.MeshBasicMaterial(Object.assign({color:BAD,opacity:.0,side:THREE.DoubleSide},ADD)));Gp.add(core);
+var ct=spr(NEON,2.4);Gp.add(ct);
+
+// Ticks wie in der Skizze
+var tp=[],tn=90;
+for(var i=0;i<tn;i++){var a=i/tn*Math.PI*2,r0=RO+.2,r1=r0+.18+((i*37)%5)*.07;tp.push(Math.cos(a)*r0,0,Math.sin(a)*r0,Math.cos(a)*r1,0,Math.sin(a)*r1);}
+var tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));
+var tm=new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.3},ADD));Gp.add(new THREE.LineSegments(tg,tm));
+
+// Knoten
+var seed=11;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+var nodes=[],labs=[];
+function addNode(kind,i,n,name){var a=i/n*Math.PI*2+(kind?0.2:0.0);
+var m=new THREE.Mesh(new THREE.SphereGeometry(.13,16,16),new THREE.MeshBasicMaterial({color:NEON}));
+var g=spr(NEON,1.1);Gp.add(m);Gp.add(g);
+var d=document.createElement('div');d.className='lab';d.textContent=name;document.body.appendChild(d);
+var nd={k:kind,a:a,h:.15+.7*rnd(),m:m,g:g,d:d,r:RI,y:0,bad:false,off:kind?.55:.5};labs.push(nd);nodes.push(nd);}
+SOC.forEach(function(t,i){addNode(0,i,12,t)});
+ECO.forEach(function(t,i){addNode(1,i,9,t)});
+var soc=nodes.filter(function(n){return n.k===0}),eco=nodes.filter(function(n){return n.k===1});
+soc.forEach(function(n,i){n.i=i;n.dr=[2,5,6,9].indexOf(i)>=0?1:0;});
+eco.forEach(function(n,i){n.i=i;n.dr=[0,2,5,6,7].indexOf(i)>=0?1:0;});
+// EcoQuest zwischen den Ringen
+var eq=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:NEON,wireframe:true}));
+var eqIn=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:0xcaffc0}));
+var eqGl=spr(NEON,2.4);Gp.add(eq);Gp.add(eqIn);Gp.add(eqGl);
+var EQP=new THREE.Vector3(0,.6,-(RI+RO)/2);eq.position.copy(EQP);eqIn.position.copy(EQP);eqGl.position.copy(EQP);
+var EQL=new THREE.Vector3(),eqd=document.createElement('div');eqd.className='lab big';eqd.textContent='EcoQuest';document.body.appendChild(eqd);labs.push({d:eqd,fix:EQL,big:1});
+var beams=[];
+function beam(n,solid){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+var m=solid?new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.5},ADD)):new THREE.LineDashedMaterial(Object.assign({color:NEON,opacity:.3,dashSize:.16,gapSize:.12},ADD));
+var l=new THREE.Line(g,m);l.frustumCulled=false;Gp.add(l);beams.push({n:n,g:g,m:m,solid:solid,l:l});}
+soc.forEach(function(n){if(n.dr)beam(n,true)});eco.forEach(function(n){if(n.dr)beam(n,false)});
+// Klick und Info
+var hits=[];
+function mkHit(o){var m=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.userData.o=o;Gp.add(m);hits.push(m);return m}
+nodes.forEach(function(n){n.hit=mkHit(n)});
+var eqHit=mkHit('eq');
+var info=document.getElementById('info');
+var NT={0:{2:'Wissensimpulse, Quiz und Reflexion bringen Umweltbildung in den Grundschulunterricht.',5:'Kinder erleben bei der Aktion, dass ihr Handeln etwas bewirkt (Selbstwirksamkeit).',6:'Chance und Risiko: Wer Gerät, Ort oder Material nicht hat, kann ausgeschlossen werden. Teilhabe muss mitgedacht werden.',9:'Aktionen laden Familie und Umfeld zum Mitmachen ein.'},1:{0:'Quests wie der Schulweg berühren Mobilität und Klima.',2:'Müll sortieren und Plastik im Meer sind Quest-Themen.',5:'Aktionen auf Schulhof und im Garten berühren die Flächennutzung.',6:'Das Insektenhotel bringt Artenvielfalt ins Blickfeld.',7:'Der Schulweg lässt sich auch auf Luftqualität hin betrachten.'}};
+function setInfo(t,x,tag){info.innerHTML='<h2>'+t+'</h2><p>'+x+'</p>'+(tag?'<small>'+tag+'</small>':'');}
+function pick(o){if(o==='eq'){setInfo('EcoQuest','Hebel zwischen den Ringen: wirkt direkt auf das soziale Fundament, indirekt auf die ökologische Decke.');return;}
+var t=NT[o.k][o.i];setInfo(o.d.textContent,t||'Keine direkte Verbindung zu EcoQuest.',o.k&&t?'Indirekte Wirkung über Haltung und Handeln. Eigene Zuordnung, keine offizielle Einordnung.':'');}
+pick('eq');
+var rc=new THREE.Raycaster(),mv=new THREE.Vector2(),px0=0,py0=0;
+cv.addEventListener('pointerdown',function(e){px0=e.clientX;py0=e.clientY});
+cv.addEventListener('pointerup',function(e){if(Math.hypot(e.clientX-px0,e.clientY-py0)<6){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,Cam);var hh=rc.intersectObjects(hits,false);if(hh.length)pick(hh[0].object.userData.o);}});
+
+// Linien: Polygone und Speichen
+function loopGeo(n){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));return g}
+var pgS=loopGeo(12),pgE=loopGeo(9);
+var pmat=new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.7},ADD));
+Gp.add(new THREE.LineLoop(pgS,pmat));Gp.add(new THREE.LineLoop(pgE,pmat));
+var spg=new THREE.BufferGeometry();spg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(21*6),3));
+Gp.add(new THREE.LineSegments(spg,new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.12},ADD))));
+
+// Ströme nach außen
+var fl=[];for(var k=0;k<34;k++){var s=spr(NEON,.4);Gp.add(s);fl.push({s:s,a:Math.random()*Math.PI*2,t:Math.random(),v:.7+Math.random()*.6});}
+
+// Sterne
+var sp=[];for(var k=0;k<350;k++)sp.push((Math.random()-.5)*50,(Math.random()-.5)*30,(Math.random()-.5)*40-10);
+var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+Sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0x39ff14,size:.05,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false})));
+
+// Ringlabels
+function big(t,p){var d=document.createElement('div');d.className='lab big';d.textContent=t;document.body.appendChild(d);labs.push({d:d,fix:p,big:1});}
+big('Ökologische Decke',new THREE.Vector3(0,0,RO+.9));
+big('Soziales Fundament',new THREE.Vector3(0,0,-RI-.45));
+big('Sicherer und gerechter Raum',new THREE.Vector3(0,0,(RI+RO)/2+.05+0));
+
+// UI
+var defs=[['Soziale Versorgung',function(v){V=v},V,1.3],['Ressourcendruck',function(v){E=v},E,1.4],['Reichweite von EcoQuest',function(v){RQ=v},RQ,1],['Teilhabe mitgedacht',function(v){T=v},T,1]],ins=[],bs=[];
+var sl=document.getElementById('sl');
+defs.forEach(function(d){var el=document.createElement('div');el.className='s';
+el.innerHTML='<label>'+d[0]+'<b></b></label><input type="range" min="0" max="'+d[3]+'" step="0.01">';
+var r=el.querySelector('input'),b=el.querySelector('b');r.value=d[2];b.textContent=(+d[2]).toFixed(2);
+r.oninput=function(){d[1](+r.value);b.textContent=(+r.value).toFixed(2);};ins.push(r);bs.push(b);sl.appendChild(el);});
+document.querySelectorAll('button[data-p]').forEach(function(bt){bt.onclick=function(){
+var v=bt.getAttribute('data-p').split(',').map(Number);V=v[0];E=v[1];
+v.forEach(function(x,i){ins[i].value=x;bs[i].textContent=x.toFixed(2);});};});
+var m1=document.getElementById('m1'),m2=document.getElementById('m2'),t1=document.getElementById('t1'),t2=document.getElementById('t2'),st=document.getElementById('st');
+
+// Interaktion
+var rx=0.85,ry=0,drag=false,lx=0,ly=0,auto=true;
+cv.addEventListener('pointerdown',function(e){drag=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(!drag)return;ry+=(e.clientX-lx)*.006;rx+=(e.clientY-ly)*.006;rx=Math.max(.1,Math.min(1.5,rx));lx=e.clientX;ly=e.clientY;});
+cv.addEventListener('pointerup',function(){drag=false});
+cv.addEventListener('wheel',function(e){e.preventDefault();camZ=Math.max(7,Math.min(24,camZ+e.deltaY*.012));},{passive:false});
+function size(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);Cam.aspect=w/h;if(w<700)camZ=Math.max(camZ,17);Cam.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+
+var last=performance.now(),tt=0,v=new THREE.Vector3();
+function loop(now){
+var dt=Math.min((now-last)/1000,.05);last=now;tt+=dt;
+if(auto)ry+=dt*.1;
+Gp.rotation.y=ry;Gp.rotation.x=rx-0.85;
+Cam.position.set(0,camZ*.62,camZ*.78);Cam.lookAt(0,0,0);
+var k1=1-Math.exp(-6*dt),so=0,eo=0;
+nodes.forEach(function(n){var tr,ty,bad;
+if(n.k===0){var s=V*(0.9+0.2*n.h)+n.dr*RQ*0.3*(n.i===6?(T*2-1):1);bad=s<1;if(bad){tr=RI*(0.3+0.7*s);ty=-(1-s)*1.4;}else{tr=RI+Math.min((s-1)*1.5,1.2);ty=0;}if(!bad)so++;}
+else{var e=E*(0.75+0.35*n.h)-n.dr*RQ*0.07;bad=e>1;tr=RI+(RO-RI)*e;ty=bad?(e-1)*2.4:0;if(!bad)eo++;}
+n.r+=(tr-n.r)*k1;n.y+=(ty-n.y)*k1;n.bad=bad;
+n.m.position.set(Math.cos(n.a)*n.r,n.y,Math.sin(n.a)*n.r);n.g.position.copy(n.m.position);
+var c=bad?BAD:NEON;n.m.material.color.copy(c);n.g.material.color.copy(c);
+var gs=1+(bad?.5+.2*Math.sin(tt*5+n.a*3):0);n.g.scale.set(gs,gs,1);
+n.d.classList.toggle('bad',bad);});
+function fill(arr,geo){var p=geo.attributes.position.array;arr.forEach(function(n,i){p[i*3]=n.m.position.x;p[i*3+1]=n.m.position.y;p[i*3+2]=n.m.position.z;});geo.attributes.position.needsUpdate=true;}
+fill(soc,pgS);fill(eco,pgE);
+var sp2=spg.attributes.position.array;nodes.forEach(function(n,i){sp2[i*6]=0;sp2[i*6+1]=0;sp2[i*6+2]=0;sp2[i*6+3]=n.m.position.x;sp2[i*6+4]=n.m.position.y;sp2[i*6+5]=n.m.position.z;});
+spg.attributes.position.needsUpdate=true;
+
+var eqs=.8+RQ*.5;eq.scale.set(eqs,eqs,eqs);eq.rotation.y=tt*.8;eq.rotation.x=tt*.5;
+var ey=.6+Math.sin(tt*1.5)*.08;eq.position.y=ey;eqIn.position.y=ey;eqGl.position.y=ey;eqHit.position.copy(eq.position);
+var egs=1.8+RQ*1.6+Math.sin(tt*2)*.2;eqGl.scale.set(egs,egs,1);EQL.copy(eq.position);EQL.y+=.75;
+nodes.forEach(function(n){n.hit.position.copy(n.m.position)});
+beams.forEach(function(b){var p=b.g.attributes.position.array,a=eq.position,c=b.n.m.position;
+p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=c.x;p[4]=c.y;p[5]=c.z;b.g.attributes.position.needsUpdate=true;
+var warn=b.n.k===0&&b.n.i===6&&T<.5;b.m.color.copy(warn?BAD:NEON);
+b.m.opacity=b.solid?.08+.8*RQ:.05+.45*RQ;if(!b.solid)b.l.computeLineDistances();});
+core.material.opacity=.14*(1-so/12);
+var pc=(so===12&&eo===9)?NEON:(so<12&&eo<9?BAD:BAD.clone().lerp(NEON,.3));pmat.color.copy(so===12&&eo===9?NEON:pc);
+tm.opacity=.15+.5*Math.min(E,1.4)/1.4;tm.color.copy(E>1?BAD:NEON);
+var cs=2.2+.4*Math.sin(tt*2);ct.scale.set(cs,cs,1);
+
+var rmax=RI+(RO-RI)*E+.3;
+fl.forEach(function(f){f.t+=dt*f.v*(.2+E*.5);if(f.t>1){f.t=0;f.a=Math.random()*Math.PI*2;}
+var r=.4+(rmax-.4)*f.t;f.s.position.set(Math.cos(f.a)*r,0,Math.sin(f.a)*r);
+var out=r>RO;f.s.material.color.copy(out?BAD:NEON);f.s.material.opacity=Math.min(1,E)*Math.sin(f.t*Math.PI);});
+
+m1.style.width=(so/12*100)+'%';m2.style.width=(eo/9*100)+'%';
+t1.textContent='Soziale Grundlagen erfüllt: '+so+' von 12';t2.textContent='Planetare Grenzen eingehalten: '+eo+' von 9';
+st.textContent=(so===12&&eo===9)?'Sicherer und gerechter Raum: Alle Grundlagen erfüllt, alle Grenzen eingehalten.':(12-so)+' soziale Grundlagen unterschritten, '+(9-eo)+' planetare Grenzen überschritten.';
+
+Gp.updateMatrixWorld();
+var w=innerWidth,h=innerHeight;
+labs.forEach(function(l){if(l.big)v.copy(l.fix);else{v.copy(l.m.position);v.y+=.0;var d=v.clone().setLength(v.length()+.55);v.copy(d);}
+v.applyMatrix4(Gp.matrixWorld).project(Cam);
+l.d.style.transform='translate('+((v.x*.5+.5)*w)+'px,'+((-v.y*.5+.5)*h)+'px) translate(-50%,-50%)';});
+R.render(Sc,Cam);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(function(){var on=false;
+function setHud(v){on=v;document.querySelectorAll('header,#info,.cd,#panel,.lab').forEach(function(e,i){e.style.setProperty('--d',v?Math.min(i,24)*55+'ms':'0s')});document.body.classList.toggle('hud-on',v);if(window.__hudHook)window.__hudHook(v)}
+addEventListener('keydown',function(e){if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)setHud(!on)});
+})();
+</script>
+</body>
+</html>

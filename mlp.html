@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>EcoQuest in der Multi-Level-Perspektive</title>
+<meta name="claude:search" content="Interaktive 3D-Visualisierung der Multi-Level-Perspektive (Landschaft, Regime, Nische) für EcoQuest als einzelne Nische mit analogem und digitalem Strang und einem Sandkasten, in dem Lehrkräfte selbst Quests bauen. Vier Regler für Landschaftsdruck, Quest-Autor:innen, Analog-Digital-Balance und Hürden. Anklickbare Ebenen mit Kurzinfos. Neongrün auf dunklem Hintergrund.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#39ff14;--a:#00e5c3;--bg:#030d07;--t:#d4ffd9;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 40%,#0a2414 0%,var(--bg) 70%);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:11px;white-space:nowrap;color:var(--g);text-shadow:0 0 8px var(--g)}
+.lab.big{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dffb0}
+.lab.an{color:var(--g)}.lab.di{color:var(--a);text-shadow:0 0 8px var(--a)}
+header{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none}
+h1{margin:0;font-size:21px;color:var(--g);text-shadow:0 0 14px var(--g),0 0 32px rgba(57,255,20,.5)}
+header p{margin:3px 0 0;font-size:12px;opacity:.7}
+#info{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top,0px));width:min(290px,calc(100% - 28px));box-sizing:border-box;background:rgba(5,25,12,.78);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:12px;padding:10px 14px;box-shadow:0 0 22px rgba(57,255,20,.22);font-size:12.5px;pointer-events:none}
+#info h2{margin:0 0 6px;font-size:14px;color:var(--g);text-shadow:0 0 10px var(--g)}
+#info ul{margin:0;padding-left:16px}#info li{margin:2px 0}
+#panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(820px,calc(100% - 24px));box-sizing:border-box;background:rgba(5,25,12,.74);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:14px;padding:12px 14px;box-shadow:0 0 24px rgba(57,255,20,.25),inset 0 0 18px rgba(57,255,20,.08);max-height:42vh;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px}
+.s label{display:flex;justify-content:space-between;font-size:12px;color:#aaffb8}
+.s b{color:var(--g);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--g);filter:drop-shadow(0 0 4px var(--g))}
+.m{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;font-size:12px;margin-top:8px}
+.m i{display:block;height:8px;border-radius:5px;background:rgba(57,255,20,.12);overflow:hidden}
+.m em{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a8f2a,var(--g));box-shadow:0 0 10px var(--g);border-radius:5px}
+#st{margin-top:10px;font-size:13px;color:var(--g);text-shadow:0 0 8px rgba(57,255,20,.6)}
+.cd{position:fixed;left:14px;top:80px;width:275px;box-sizing:border-box;background:rgba(5,25,12,.72);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.3);border-radius:12px;padding:9px 12px;font-size:11.5px;line-height:1.35;pointer-events:none;display:none;transition:border-color .3s,box-shadow .3s}
+.cd.r{left:auto;right:14px;width:292px}
+.cd.on{border-color:var(--g);box-shadow:0 0 22px rgba(57,255,20,.4)}
+.cd h2{margin:0 0 4px;font-size:13px;color:var(--g);text-shadow:0 0 10px var(--g)}
+.cd h3{margin:6px 0 2px;font-size:11.5px;color:var(--a)}
+.cd ul{margin:0;padding-left:15px}.cd li{margin:1px 0}
+@media(min-width:1100px){.cd{display:block}#info{display:none}}
+@media(max-height:780px){.cd{font-size:10.5px;padding:6px 10px}.cd h2{font-size:12px}}
+@media(max-width:700px){#info{top:auto;bottom:calc(46vh);right:12px;font-size:11.5px}header p{display:none}}
+</style>
+<style>
+/* HUD standardmäßig aus, Taste T blendet leicht versetzt ein/aus */
+:is(header,#panel,#info,.cd,.lab){opacity:0;visibility:hidden;translate:var(--ox,0) var(--oy,10px);transition:opacity .3s ease,translate .3s ease,visibility 0s linear .3s,color .3s,border-color .3s,box-shadow .3s}
+body.hud-on :is(header,#panel,#info,.cd,.lab){opacity:1;visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s),color .3s,border-color .3s,box-shadow .3s}
+header{--oy:-14px}#panel{--oy:22px}#info{--ox:22px;--oy:0px}.cd{--ox:-22px;--oy:0px}.cd.r{--ox:22px}.lab{--oy:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header><h1>EcoQuest in der Multi-Level-Perspektive</h1><p>Landschaft, Regime, Nische</p></header>
+<div id="info"></div>
+<div id="cds"></div>
+<div id="panel">
+<div class="grid" id="sl"></div>
+<div class="m"><span>Gelegenheitsfenster</span><i><em id="m1"></em></i></div>
+<div class="m"><span>Anschluss ans Regime</span><i><em id="m2"></em></i></div>
+<div id="st"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var P=.5,L=.45,B=.5,H=.6;
+var INFO={
+landscape:['Landschaft',['Klimakrise und planetare Grenzen','Agenda 2030, SDG 4.7, UNESCO BNE 2030','Digitalisierung und KI in der Bildung','Lehrkräftemangel, gesellschaftliche Polarisierung']],
+regime:['Regime',['Lehrpläne, Stundentafeln, Noten','Lehrkräftebildung, Schulrecht, Föderalismus','Zeit- und Budgetdruck','Datenschutz und Medienkonzepte','Teilregime: Schule und Digitale Bildung']],
+core:['EcoQuest (Nische)',['Festes 5-Schritte-Schema','Aktion draußen als Kern','Pilotphase mit Stiftungsförderung','Wirkungsmessung über Plattformdaten','Klassen-Link ohne App, Pseudonym und PIN, Lehrer-Dashboard']],
+sandbox:['Sandkasten',['Geschützter Raum zum Ausprobieren','Lehrkräfte erstellen Quests selbst','Das 5-Schritte-Schema gibt die Struktur vor']],
+analog:['Analoger Strang',['Aktion draußen und Reflexion','Anschlussfähig an Sachunterricht und Projekttage','Dockt am Teilregime Schule an']],
+digital:['Digitaler Strang',['Wissensimpuls, Quiz und Spiel, Beweis-Upload','Hürden: Geräte, Datenschutz, Medienkonzept','Dockt am Teilregime Digitale Bildung an']]};
+var info=document.getElementById('info');
+function showInfo(k){if(typeof hl==='function')hl(k);var d=INFO[k];info.innerHTML='<h2>'+d[0]+'</h2><ul>'+d[1].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>';}
+var cds=document.getElementById('cds'),cards={};
+function ul(a){return '<ul>'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}
+function card(id,t,html){var d=document.createElement('div');d.className='cd';d.innerHTML='<h2>'+t+'</h2>'+html;cds.appendChild(d);cards[id]=d}
+card('landscape','Landschaft',ul(INFO.landscape[1]));
+card('regime','Regime',ul(INFO.regime[1]));
+card('niche','Nische: EcoQuest',ul(['Festes 5-Schritte-Schema','Aktion draußen als Kern','Wirkungsmessung über Plattformdaten','Klassen-Link, Pseudonym und PIN, Lehrer-Dashboard'])+'<h3>Sandkasten</h3>'+ul(['Lehrkräfte erstellen Quests selbst'])+'<h3>Zwei Stränge</h3>'+ul(['Analog: Aktion draußen, Reflexion, dockt an Schule an','Digital: Wissensimpuls, Quiz, Upload, dockt an Digitale Bildung an']));
+card('hurdles','Hürden',
+'<h3>Regime</h3>'+ul(['Lehrplan und Zeitbudget','Datenschutz und Medienkonzept'])+
+'<h3>Lehrkräfte</h3>'+ul(['Zeit und Kompetenz zum Quest-Bauen','Einfachheit des Sandkastens','Qualitätssicherung eigener Quests'])+
+'<h3>Teilhabe</h3>'+ul(['Zugang zu Gerät und Internet','Unterschiedliche Lebenslagen: Gibt es Ort und Material für die Aktion draußen?','Sprache, Barrierefreiheit, Förderbedarfe','Auch ohne Upload-Möglichkeit mitmachen können'])+
+'<h3>Verantwortung</h3>'+ul(['Sicherheit bei Aktionen draußen','Umgang mit Fotos und Kinderdaten']));
+cards.hurdles.classList.add('r');
+function hl(k){var id=k==='landscape'||k==='regime'?k:'niche';for(var c in cards)cards[c].classList.toggle('on',c===id);}
+showInfo('core');
+
+var cv=document.getElementById('c');
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+var Sc=new THREE.Scene(),Cam=new THREE.PerspectiveCamera(48,1,.1,100),camZ=15.5;
+var G=new THREE.Group();Sc.add(G);
+var NEON=new THREE.Color(0x39ff14),AQ=new THREE.Color(0x00e5c3),DIM=new THREE.Color(0x0e5a22);
+function mkTex(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');var g=x.createRadialGradient(64,64,0,64,64,64);
+g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+var GT=mkTex();
+function spr(col,sc){var m=new THREE.SpriteMaterial({map:GT,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});var s=new THREE.Sprite(m);s.scale.set(sc,sc,1);return s}
+var ADD={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false};
+var YL=3.6,YR=.5,YN=-2.4,YS=-3.3,DX=2.8;
+
+var hits=[];
+function hit(key,geo,pos){var m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));m.userData.key=key;if(pos)m.position.copy(pos);G.add(m);hits.push(m);return m}
+
+// Landschaft
+var lg=new THREE.PlaneGeometry(12,8);lg.rotateX(-Math.PI/2);
+var lf=new THREE.Mesh(lg,new THREE.MeshBasicMaterial(Object.assign({color:NEON,opacity:.06,side:THREE.DoubleSide},ADD)));
+lf.position.y=YL;lf.userData.key='landscape';G.add(lf);hits.push(lf);
+var le=new THREE.LineSegments(new THREE.EdgesGeometry(lg),new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.9},ADD)));le.position.y=YL;G.add(le);
+var lp=[];for(var k=0;k<60;k++)lp.push((Math.random()-.5)*11.5,YL+.02,(Math.random()-.5)*7.5);
+var lpg=new THREE.BufferGeometry();lpg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
+var lpm=new THREE.PointsMaterial(Object.assign({color:NEON,size:.22,map:GT,opacity:.4},ADD));G.add(new THREE.Points(lpg,lpm));
+
+// Regime
+var NX=26,NZ=18,SX=10,SZ=7;
+function vi(ix,iz){return iz*(NX+1)+ix}
+var vp=new Float32Array((NX+1)*(NZ+1)*3);
+for(var iz=0;iz<=NZ;iz++)for(var ix=0;ix<=NX;ix++){var k=vi(ix,iz)*3;vp[k]=-SX/2+ix*SX/NX;vp[k+1]=YR;vp[k+2]=-SZ/2+iz*SZ/NZ;}
+var idx=[];
+for(var iz=0;iz<=NZ;iz++)for(var ix=0;ix<NX;ix++)idx.push(vi(ix,iz),vi(ix+1,iz));
+for(var ix=0;ix<=NX;ix++)for(var iz=0;iz<NZ;iz++)idx.push(vi(ix,iz),vi(ix,iz+1));
+var rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(vp,3));rg.setIndex(idx);
+var rm=new THREE.LineBasicMaterial(Object.assign({color:DIM,opacity:.85},ADD));G.add(new THREE.LineSegments(rg,rm));
+var rpm=new THREE.PointsMaterial(Object.assign({color:NEON,size:.16,map:GT,opacity:.7},ADD));G.add(new THREE.Points(rg,rpm));
+var rh=new THREE.PlaneGeometry(10,7);rh.rotateX(-Math.PI/2);hit('regime',rh,new THREE.Vector3(0,YR,0));
+
+// Nische: Kern, Sandkasten
+var core=new THREE.Mesh(new THREE.OctahedronGeometry(.5),new THREE.MeshBasicMaterial({color:NEON,wireframe:true}));
+var coreIn=new THREE.Mesh(new THREE.OctahedronGeometry(.26),new THREE.MeshBasicMaterial({color:0xcaffc0}));
+var coreGl=spr(NEON,2.6);G.add(core);G.add(coreIn);G.add(coreGl);
+var coreHit=hit('core',new THREE.SphereGeometry(.9,12,12));
+var sbG=new THREE.BoxGeometry(2.4,.5,2.4);
+var sb=new THREE.LineSegments(new THREE.EdgesGeometry(sbG),new THREE.LineBasicMaterial(Object.assign({color:NEON,opacity:.9},ADD)));sb.position.y=YS;G.add(sb);
+var sbf=new THREE.Mesh(sbG,new THREE.MeshBasicMaterial(Object.assign({color:NEON,opacity:.06},ADD)));sbf.position.y=YS;G.add(sbf);
+hit('sandbox',new THREE.BoxGeometry(2.6,.9,2.6),new THREE.Vector3(0,YS,0));
+var qs=[];for(var k=0;k<8;k++){var q=spr(NEON,.4);G.add(q);qs.push({s:q,t:k/8,x:(Math.random()-.5)*.9,z:(Math.random()-.5)*.9});}
+
+// Stränge
+var NP=28,strands=[{c:NEON,sx:-1,hk:null},{c:AQ,sx:1,hk:null}];
+strands.forEach(function(s,i){
+s.geo=new THREE.BufferGeometry();s.geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));
+s.mat=new THREE.LineBasicMaterial(Object.assign({color:s.c,opacity:.6},ADD));G.add(new THREE.Line(s.geo,s.mat));
+s.hit=hit(i?'digital':'analog',new THREE.SphereGeometry(.6,10,10));
+s.dock=spr(s.c,1.6);G.add(s.dock);
+s.pts=[];for(var k=0;k<10;k++){var p=spr(s.c,.38);G.add(p);s.pts.push({s:p,t:k/10});}
+s.curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3());
+s.mid=new THREE.Vector3();});
+
+// Landschaftsdruck
+var drops=[];for(var k=0;k<16;k++){var s=spr(AQ,.5);G.add(s);drops.push({s:s,x:(Math.random()-.5)*9,z:(Math.random()-.5)*6,t:Math.random()});}
+
+// Sterne
+var sp=[];for(var k=0;k<350;k++)sp.push((Math.random()-.5)*50,(Math.random()-.5)*30,(Math.random()-.5)*40-10);
+var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+Sc.add(new THREE.Points(sg,new THREE.PointsMaterial(Object.assign({color:0x39ff14,size:.05,opacity:.45},ADD))));
+
+// Labels
+var labs=[];
+function mk(t,cls,p){var d=document.createElement('div');d.className='lab '+cls;d.textContent=t;document.body.appendChild(d);labs.push({d:d,p:p});return p}
+mk('Landschaft','big',new THREE.Vector3(0,YL+.5,4.3));
+mk('Regime','big',new THREE.Vector3(0,YR+.5,4.1));
+mk('Nische','big',new THREE.Vector3(0,YS-.9,2.4));
+mk('Teilregime Schule','',new THREE.Vector3(-DX,YR+.2,-3.9));
+mk('Teilregime Digitale Bildung','',new THREE.Vector3(DX,YR+.2,-3.9));
+mk('Sandkasten','',new THREE.Vector3(0,YS-.5,1.5));
+var corePos=mk('EcoQuest','',new THREE.Vector3());
+strands[0].lab=mk('Analog','an',new THREE.Vector3());
+strands[1].lab=mk('Digital','di',new THREE.Vector3());
+
+// UI
+var defs=[['Landschaftsdruck',function(v){P=v},P,function(v){return v.toFixed(2)}],
+['Lehrkräfte, die Quests bauen',function(v){L=v},L,function(v){return v.toFixed(2)}],
+['Analog ↔ Digital',function(v){B=v},B,function(v){return Math.round(v*100)+' % digital'}],
+['Hürden im Regime',function(v){H=v},H,function(v){return v.toFixed(2)}]];
+var sl=document.getElementById('sl');
+defs.forEach(function(d){var el=document.createElement('div');el.className='s';
+el.innerHTML='<label>'+d[0]+'<b></b></label><input type="range" min="0" max="1" step="0.01">';
+var r=el.querySelector('input'),b=el.querySelector('b');r.value=d[2];b.textContent=d[3](d[2]);
+r.oninput=function(){d[1](+r.value);b.textContent=d[3](+r.value);};sl.appendChild(el);});
+var m1=document.getElementById('m1'),m2=document.getElementById('m2'),st=document.getElementById('st');
+
+// Interaktion
+var rx=.3,ry=-.35,drag=false,lx=0,ly=0,sx0=0,sy0=0,auto=true,rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+cv.addEventListener('pointerdown',function(e){drag=true;auto=false;lx=sx0=e.clientX;ly=sy0=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(!drag)return;ry+=(e.clientX-lx)*.006;rx+=(e.clientY-ly)*.006;rx=Math.max(-.3,Math.min(1.2,rx));lx=e.clientX;ly=e.clientY;});
+cv.addEventListener('pointerup',function(e){drag=false;
+if(Math.hypot(e.clientX-sx0,e.clientY-sy0)<6){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,Cam);
+var h=rc.intersectObjects(hits,false);if(h.length)showInfo(h[0].object.userData.key);}});
+cv.addEventListener('wheel',function(e){e.preventDefault();camZ=Math.max(8,Math.min(26,camZ+e.deltaY*.012));},{passive:false});
+function size(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);Cam.aspect=w/h;if(w<700)camZ=Math.max(camZ,21);Cam.updateProjectionMatrix();}
+addEventListener('resize',size);size();
+
+function cl(x){return Math.max(0,Math.min(1,x))}
+var wa,wd,reach=0;
+function regY(x,z,t){
+var y=YR+Math.sin(x*.9+t*1.2)*Math.cos(z*.9+t)*.08*(1-H);
+y-=P*.85*(1-.5*H)*Math.exp(-((x/5)*(x/5)+(z/3.5)*(z/3.5))*1.3);
+y+=reach*wa*1.1*Math.exp(-((x+DX)*(x+DX)+z*z)/1.4);
+y+=reach*wd*1.1*Math.exp(-((x-DX)*(x-DX)+z*z)/1.4);
+return y;}
+var last=performance.now(),tm=0,v=new THREE.Vector3();
+function loop(now){
+var dt=Math.min((now-last)/1000,.05);last=now;tm+=dt;
+if(auto)ry+=dt*.1;
+G.rotation.y=ry;G.rotation.x=rx;
+Cam.position.set(0,1.5,camZ);Cam.lookAt(0,0,0);
+wa=.3+.7*(1-B);wd=.3+.7*B;
+var win=P*(1-H),rise=L*(.6+2.3*(1-H)*(.5+.5*P)),cy=YN+rise+Math.sin(tm*1.5)*.05;
+reach=cl((cy+.6)/1.1);
+core.position.set(0,cy,0);coreIn.position.copy(core.position);coreGl.position.copy(core.position);coreHit.position.copy(core.position);corePos.set(0,cy-.8,0);
+core.rotation.y=tm*.8;core.rotation.x=tm*.5;
+var cs=.8+L*1.2;core.scale.set(cs,cs,cs);var gs=1.6+L*2+Math.sin(tm*2)*.2;coreGl.scale.set(gs,gs,1);
+
+// Regime verformen
+var pos=rg.attributes.position.array;
+for(var i=0;i<pos.length;i+=3)pos[i+1]=regY(pos[i],pos[i+2],tm);
+rg.attributes.position.needsUpdate=true;
+rm.color.copy(DIM).lerp(NEON,.35+.65*Math.max(reach,win));rpm.opacity=.4+.5*Math.max(reach,win);
+
+// Landschaft
+le.material.opacity=.4+.6*P*(.7+.3*(.5+.5*Math.sin(tm*2)));lf.material.opacity=.03+.12*P;lpm.opacity=.15+.5*P;
+drops.forEach(function(d){d.t+=dt*(.2+P*.7);if(d.t>1){d.t=0;d.x=(Math.random()-.5)*9;d.z=(Math.random()-.5)*6;}
+d.s.position.set(d.x,YL+(YR-YL)*d.t,d.z);d.s.material.opacity=P*Math.sin(d.t*Math.PI);});
+
+// Sandkasten
+sb.material.opacity=.5+.5*L;sbf.material.opacity=.03+.1*L;
+qs.forEach(function(q,i){q.t+=dt*(.15+L*.5);if(q.t>1)q.t=0;var vis=i<Math.ceil(L*8);
+q.s.position.set(q.x*(1-q.t),YS+(cy-YS)*q.t,q.z*(1-q.t));q.s.material.opacity=vis?Math.sin(q.t*Math.PI)*.9:0;});
+
+// Stränge
+strands.forEach(function(s){
+var w=s.sx<0?wa:wd,dx=s.sx*DX;
+var D=v.set(dx,regY(dx,0,tm),0).clone();
+var C=new THREE.Vector3(0,cy,0),Q=new THREE.Vector3(dx*.7,cy+(D.y-cy)*.25,1.4);
+s.curve.v0.copy(C);s.curve.v1.copy(Q);s.curve.v2.copy(D);
+var p=s.geo.attributes.position.array;
+for(var k=0;k<NP;k++){s.curve.getPoint(k/(NP-1),v);p[k*3]=v.x;p[k*3+1]=v.y;p[k*3+2]=v.z;}
+s.geo.attributes.position.needsUpdate=true;
+s.mat.opacity=.15+.6*L*w;
+s.curve.getPoint(.5,s.mid);s.hit.position.copy(s.mid);s.lab.copy(s.mid).add(v.set(s.sx*.5,.35,0));
+s.dock.position.copy(D);var ds=.9+reach*w*2.2;s.dock.scale.set(ds,ds,1);s.dock.material.opacity=.3+.7*reach*w;
+s.pts.forEach(function(q){q.t+=dt*(.18+L*.5);if(q.t>1)q.t=0;s.curve.getPoint(q.t,v);q.s.position.copy(v);q.s.material.opacity=Math.min(1,L*w*1.6)*Math.sin(q.t*Math.PI);});});
+
+m1.style.width=(win*100)+'%';m2.style.width=(reach*100)+'%';
+st.textContent=reach>.85?'Nische dockt an: EcoQuest wird als Baustein ins Regime aufgenommen (Rekonfiguration).':win>.35?'Gelegenheitsfenster: Das Regime gerät unter Druck, EcoQuest kann anschließen.':'Regime stabil: EcoQuest bleibt Nische.';
+
+G.updateMatrixWorld();
+var w=innerWidth,h=innerHeight;
+labs.forEach(function(lb){v.copy(lb.p).applyMatrix4(G.matrixWorld).project(Cam);
+lb.d.style.transform='translate('+((v.x*.5+.5)*w)+'px,'+((-v.y*.5+.5)*h)+'px) translate(-50%,-50%)';});
+if(innerWidth>=1100){var ids=['landscape','regime','niche'],ys=[YL,YR,YS+.5],prev=76,lim=document.getElementById('panel').getBoundingClientRect().top-8,tops=[];
+ids.forEach(function(id,i){var d=cards[id];v.set(0,ys[i],0).applyMatrix4(G.matrixWorld).project(Cam);var y=Math.max((-v.y*.5+.5)*h-d.offsetHeight/2,prev);tops[i]=y;prev=y+d.offsetHeight+8;});
+for(var i=2;i>=0;i--){var d2=cards[ids[i]];if(tops[i]+d2.offsetHeight>lim)tops[i]=lim-d2.offsetHeight;lim=tops[i]-8;d2.style.top=tops[i]+'px';}}
+R.render(Sc,Cam);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(function(){var on=false;
+function setHud(v){on=v;document.querySelectorAll('header,#info,.cd,#panel,.lab').forEach(function(e,i){e.style.setProperty('--d',v?Math.min(i,24)*55+'ms':'0s')});document.body.classList.toggle('hud-on',v);if(window.__hudHook)window.__hudHook(v)}
+addEventListener('keydown',function(e){if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)setHud(!on)});
+})();
+</script>
+</body>
+</html>
