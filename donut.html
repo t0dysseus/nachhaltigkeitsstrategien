@@ -38,6 +38,30 @@ button:hover{background:rgba(57,255,20,.16);box-shadow:0 0 22px var(--g)}
 body.hud-on :is(header,#panel,#info,.cd,.lab){opacity:1;visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s),color .3s,border-color .3s,box-shadow .3s}
 header{--oy:-14px}#panel{--oy:22px}#info{--ox:22px;--oy:0px}.cd{--ox:-22px;--oy:0px}.cd.r{--ox:22px}.lab{--oy:8px}
 </style>
+<style>
+/* Kompaktes HUD: an die Ecken gerückt, damit die Grafik in der Mitte frei bleibt */
+header{left:10px;top:calc(8px + env(safe-area-inset-top,0px));max-width:230px}
+h1{font-size:13px;text-shadow:0 0 8px var(--g)}
+header p{font-size:9.5px;margin-top:2px;line-height:1.3}
+#info{right:10px;top:calc(8px + env(safe-area-inset-top,0px));width:min(190px,calc(100% - 20px));padding:6px 9px;font-size:10px;line-height:1.35;border-radius:9px}
+#info h2{font-size:11px;margin-bottom:3px}#info p{margin-bottom:3px}#info small{font-size:9px}
+#panel{left:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:none;width:210px;padding:6px 9px;border-radius:9px;max-height:60vh}
+.grid{grid-template-columns:1fr;gap:1px}
+.s label{font-size:10px}
+input[type=range]{display:block;height:12px;margin:1px 0 3px}
+.row{margin-top:4px;gap:4px}
+button{padding:2px 8px;font-size:10px}
+.m{grid-template-columns:1fr;gap:2px;font-size:10px;margin-top:4px}.m i{height:5px}
+#st{margin-top:5px;font-size:10px;line-height:1.3}
+#panel>div:last-child{font-size:9px!important;margin-top:4px!important;line-height:1.3}
+@media(max-width:700px){
+ header p{display:none}h1{font-size:12px}
+ #info{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;width:150px;font-size:9.5px}
+ #panel{left:8px;width:calc(100% - 16px);max-height:34vh}
+ .grid{grid-template-columns:1fr 1fr;gap:1px 12px}
+ #panel>div:last-child{display:none}
+}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
