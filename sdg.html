@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Quest-Reise durch die SDGs</title>
+<meta name="claude:search" content="Interaktive 3D-Visualisierung zu Bildung für nachhaltige Entwicklung an Schulen: Ein Quest mit fünf Schritten wechselt zwischen analogem Strang (Aktion draußen, Reflexion) und digitalem Strang (Wissensimpuls, Quiz und Spiel, Beweis-Upload). SDG 4 umschließt als Bildungsring den Quest, jeder Schritt schickt Impulse, die sichtbar auf SDG 12 (Müll sortieren), 13 (Klima), 14 (Plastik im Meer) und 15 (Baum und Insektenhotel). Mit Filter für analog und digital. Neongrün und Türkis auf dunklem Hintergrund.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#39ff14;--a:#00e5c3;--bg:#030d07;--t:#d4ffd9;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:radial-gradient(ellipse at 50% 40%,#0a2414 0%,var(--bg) 70%);color:var(--t);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.lab{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;color:var(--g);text-shadow:0 0 8px var(--g);font-size:11px;font-weight:600;will-change:transform}
+.lab.d{color:var(--a);text-shadow:0 0 8px var(--a)}
+.lab.big{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dffb0}
+.lab.big.d{color:#8ffff0}
+header{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none;z-index:2}
+h1{margin:0;font-size:21px;color:var(--g);text-shadow:0 0 14px var(--g),0 0 32px rgba(57,255,20,.5)}
+header p{margin:3px 0 0;font-size:12px;opacity:.7}
+#info{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top,0px));width:min(280px,calc(100% - 28px));box-sizing:border-box;background:rgba(5,25,12,.78);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:12px;padding:10px 14px;box-shadow:0 0 22px rgba(57,255,20,.22);font-size:12.5px;pointer-events:none;z-index:2}
+#info h2{margin:0 0 4px;font-size:14px;color:var(--g);text-shadow:0 0 10px var(--g)}
+#info.d h2{color:var(--a);text-shadow:0 0 10px var(--a)}
+#info p{margin:3px 0}
+#panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(840px,calc(100% - 24px));box-sizing:border-box;background:rgba(5,25,12,.74);backdrop-filter:blur(8px);border:1px solid rgba(57,255,20,.45);border-radius:14px;padding:10px 14px;box-shadow:0 0 24px rgba(57,255,20,.25),inset 0 0 18px rgba(57,255,20,.08);z-index:2}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row+.row{margin-top:8px}
+.s{flex:1;min-width:130px}.s label{display:flex;justify-content:space-between;font-size:12px;color:#aaffb8;gap:8px}.s b{color:var(--g);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--g);filter:drop-shadow(0 0 4px var(--g));margin:3px 0}
+button{background:transparent;color:var(--g);border:1px solid var(--g);border-radius:999px;padding:6px 13px;font-size:12px;cursor:pointer;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 8px rgba(57,255,20,.18);transition:.2s;white-space:nowrap}
+button:hover,button.on{background:rgba(57,255,20,.16);box-shadow:0 0 22px var(--g)}
+button.d{color:var(--a);border-color:var(--a);box-shadow:0 0 12px rgba(0,229,195,.45),inset 0 0 8px rgba(0,229,195,.18)}
+button.d:hover,button.d.on{background:rgba(0,229,195,.16);box-shadow:0 0 22px var(--a)}
+.chip{background:linear-gradient(90deg,rgba(57,255,20,.38) var(--lv,0%),transparent var(--lv,0%))}
+.lbl{font-size:11px;opacity:.7;margin-right:2px}
+/* HUD und Texte standardmäßig aus, Taste T blendet leicht versetzt ein/aus */
+:is(header,#panel,#info,.lab){opacity:0;visibility:hidden;translate:var(--ox,0) var(--oy,10px);transition:opacity .3s ease,translate .3s ease,visibility 0s linear .3s,color .3s,border-color .3s,box-shadow .3s}
+body.hud-on :is(header,#panel,#info){opacity:1;visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s),color .3s,border-color .3s,box-shadow .3s}
+body.hud-on .lab{opacity:var(--dim,1);visibility:visible;translate:0 0;transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s)}
+@media (max-height:430px),(max-width:520px){
+ h1{font-size:14px}header p{display:none}
+ #info{font-size:10px;padding:5px 8px;width:min(185px,46%)}#info h2{font-size:11.5px}
+ #panel{padding:5px 9px}.x{display:none!important}button{padding:3px 9px;font-size:10.5px}.s label{font-size:10.5px}
+ .lab{font-size:9px}.lab.big{font-size:9.5px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="L"></div>
+<header><h1>Quest-Reise durch die SDGs</h1><p>Bildung (SDG 4) bringt Kinder in Aktion für SDG 12 bis 15, analog und digital</p></header>
+<div id="info"></div>
+<div id="panel">
+ <div class="row"><button id="bPl">▶ Quest starten</button><div class="s"><label>Schritt <b id="pv"></b></label><input id="sl" type="range" min="0" max="499" value="0"></div></div>
+ <div class="row x"><span class="lbl">Strang</span><button data-m="both" class="on">Beide</button><button data-m="analog">Analog</button><button data-m="digital" class="d">Digital</button><button id="bRs" style="margin-left:auto">Neu starten</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),TAU=Math.PI*2,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=x=>x*x*(3-2*x);
+// Die fünf Schritte nach dem EcoQuest-Überblick (s: 'a' analog, 'd' digital)
+const ST=[
+ {n:'Wissensimpuls',s:'d',t:'Kurze, kindgerechte Videos, Bildergeschichten oder interaktive Inhalte. Erst das „Warum“, dann das Handeln.'},
+ {n:'Quiz und Spiel',s:'d',t:'Multiple Choice, Drag and Drop und Sortierspiele mit Sofort-Feedback und XP-Punkten.'},
+ {n:'Aktion draußen',s:'a',t:'Der USP von EcoQuest: eine Checkliste, die den Bildschirm verlässt (Garten, Küche, Schulhof, Straße). '},
+ {n:'Beweis-Upload',s:'d',t:'Foto oder Video als Beweis, erst nach der Aktion freigeschaltet. Die Lehrkraft prüft im Dashboard.'},
+ {n:'Reflexion',s:'a',t:'Was habe ich gelernt? Was werde ich ändern? Schließt den Lernkreis.'}];
+const WE=[{id:12,n:'Nachhaltiger Konsum und Produktion',c:'Konsum',ex:'Müll zuhause sortieren (Bio, Plastik, Papier, Restmüll). Im Quiz: Werbe-Tricks erkennen.',fx:'Der Müll wandert in die Tonnen.'},
+ {id:13,n:'Maßnahmen zum Klimaschutz',c:'Klima',ex:'Schulweg analysieren.',fx:'Weniger CO₂, der Globus kühlt ab.'},
+ {id:14,n:'Leben unter Wasser',c:'Wasser',ex:'Wissensimpuls „Wie kommt das Plastik ins Meer?“ (rund 8 Millionen Tonnen Plastik pro Jahr).',fx:'Weniger Plastik, mehr Fische.'},
+ {id:15,n:'Leben an Land',c:'Land',ex:'Insektenhotel bauen.',fx:'Der Baum wächst, Insekten kommen.'}];
+const YD=1.3,YA=-1.1,SR=2.7;
+const L=$('#L'),cv=$('#c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,120),W=new THREE.Group();scene.add(W);
+const G=new THREE.Color(0x39ff14),A=new THREE.Color(0x00e5c3),tc=new THREE.Color(),V=THREE.Vector3,AD=THREE.AdditiveBlending;
+const GT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const spr=(sz,op,col)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,color:col,transparent:true,opacity:op,depthWrite:false,blending:AD}));s.scale.set(sz,sz,1);return s};
+const hits=[],anchors=[];
+function mkLab(txt,cls,o3,dy){const e=document.createElement('div');e.className='lab '+cls;e.innerHTML=txt;L.appendChild(e);const a={o:o3,e,dy:dy||'-170%'};anchors.push(a);return a}
+const invis=(r,ud,p)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.userData=ud;p.add(m);hits.push(m);return m};
+const circ=(r,y,n=96)=>{const p=[];for(let i=0;i<n;i++)p.push(new V(Math.cos(i/n*TAU)*r,y,Math.sin(i/n*TAU)*r));return new THREE.BufferGeometry().setFromPoints(p)};
+// Ebenen: digital oben, analog (draußen) unten
+const planes=[{y:YD,col:A,txt:'Digital',cls:'big d'},{y:YA,col:G,txt:'Analog · draußen',cls:'big'}].map(d=>{
+ const g=new THREE.Group();g.position.y=d.y-.22;W.add(g);const mats=[],reg=(m,b)=>(mats.push([m,b]),m);
+ const f=new THREE.Mesh(new THREE.CircleGeometry(4,64),reg(new THREE.MeshBasicMaterial({color:d.col,transparent:true,opacity:.07,blending:AD,depthWrite:false,side:2}),.07));f.rotation.x=-Math.PI/2;g.add(f);
+ [1.33,2.67,4].forEach((r,k)=>g.add(new THREE.LineLoop(circ(r,0),reg(new THREE.LineBasicMaterial({color:d.col,transparent:true,opacity:k==2?.8:.25}),k==2?.8:.25))));
+ const sp=[];for(let i=0;i<12;i++){const a=i/12*TAU;sp.push(new V(Math.cos(a)*.4,0,Math.sin(a)*.4),new V(Math.cos(a)*4,0,Math.sin(a)*4))}
+ g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sp),reg(new THREE.LineBasicMaterial({color:d.col,transparent:true,opacity:.12}),.12)));
+ const an=new THREE.Object3D();an.position.set(4.3,0,0);g.add(an);const lb=mkLab(d.txt,d.cls,an);
+ return{mats,lb,s:d.col===A?'digital':'analog'}});
+// Stationen und Pfad
+const sp=ST.map((d,i)=>{const a=i*TAU/5-Math.PI/2;return new V(Math.cos(a)*SR,d.s==='d'?YD:YA,Math.sin(a)*SR)});
+const curve=new THREE.CatmullRomCurve3(sp,true,'catmullrom',.5);
+[[.035,.95],[.16,.09]].forEach(([r,op])=>{const g=new THREE.TubeGeometry(curve,260,r,6,true),p=g.attributes.position,c=new Float32Array(p.count*3);
+ for(let k=0;k<p.count;k++){tc.copy(G).lerp(A,cl((p.getY(k)-YA)/(YD-YA)));c.set([tc.r,tc.g,tc.b],k*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));W.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:op,blending:AD,depthWrite:false})))});
+const sts=ST.map((d,i)=>{const g=new THREE.Group();g.position.copy(sp[i]);W.add(g);const col=d.s==='d'?A:G;
+ const gl=spr(1.7,.9,col),core=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshBasicMaterial({color:0xeaffea}));g.add(gl,core);
+ invis(.5,{t:'st',i},g);const lb=mkLab(d.n,d.s==='d'?'d':'',g);return{g,gl,core,d,lb,k:1,base:i===2?1.5:1}});
+// SDG 4: Bildungsring um den ganzen Quest
+const ring=new THREE.Group();ring.position.y=.1;W.add(ring);
+[[.05,.9],[.22,.07]].forEach(([r,op])=>{const t=new THREE.Mesh(new THREE.TorusGeometry(4.7,r,8,128),new THREE.MeshBasicMaterial({color:G,transparent:true,opacity:op,blending:AD,depthWrite:false}));t.rotation.x=Math.PI/2;ring.add(t)});
+const rh=new THREE.Mesh(new THREE.TorusGeometry(4.7,.35,6,64),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));rh.rotation.x=Math.PI/2;rh.userData={t:'r'};ring.add(rh);hits.push(rh);
+for(let i=0;i<10;i++){const b=spr(.6,.9,G);const a=i/10*TAU;b.position.set(Math.cos(a)*4.7,0,Math.sin(a)*4.7);ring.add(b)}
+const ra=new THREE.Object3D();ra.position.set(0,0,4.7);W.add(ra);ra.position.y=.1;mkLab('SDG 4 · Bildung','big',ra);
+// SDG 12 bis 15: Wirkungswelten. Jede zeigt Vorher (rot) und Nachher (grün) und verändert sich mit jeder Aktion
+const BAD=new THREE.Color(0xff3d71),WH=new THREE.Color(0xffffff),OFF=-80,SQ=(a,b,t)=>a+(b-a)*t,rnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+const LM=()=>new THREE.LineBasicMaterial({color:G,transparent:true,opacity:.9,blending:AD});
+const wire=(geo,w)=>new THREE.LineSegments(w?new THREE.WireframeGeometry(geo):new THREE.EdgesGeometry(geo),LM());
+const mkPts=(n,sz)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({color:G,size:sz,map:GT,transparent:true,opacity:.95,depthWrite:false,blending:AD}));p.frustumCulled=false;return p};
+const setP=(p,i,x,y,z)=>p.geometry.attributes.position.setXYZ(i,x,y,z);
+const BUILD=[
+ // 12: Müll wandert in vier Tonnen
+ g=>{const bx=[-1.5,-.5,.5,1.5];bx.forEach(x=>{const b=wire(new THREE.CylinderGeometry(.34,.28,.9,10,1,true));b.position.set(x,.45,0);g.add(b)});
+  const N=32,p=mkPts(N,.2);g.add(p);
+  return(lv,T)=>{for(let i=0;i<N;i++){const m=sm(cl((lv*1.15-i/N*.9)/.25)),b=i%4;setP(p,i,SQ(rnd(i,1)*5-2.5+Math.sin(T+i)*.15,bx[b]+(rnd(i,4)-.5)*.3,m),SQ(.5+rnd(i,2)*2.2+Math.sin(T*1.3+i)*.1,.2+(i%3)*.12,m),SQ((rnd(i,3)-.5)*2.4,(rnd(i,5)-.5)*.2,m))}p.geometry.attributes.position.needsUpdate=true}},
+ // 13: Globus mit CO2-Wolke und Thermometer
+ g=>{const gb=wire(new THREE.SphereGeometry(1,16,12),1);gb.position.y=1.2;g.add(gb);
+  const hz=spr(4.4,.5,G);hz.position.y=1.2;g.add(hz);
+  const th=wire(new THREE.BoxGeometry(.24,2,.24));th.position.set(2,1.1,0);g.add(th);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.12).translate(0,.95,0),new THREE.MeshBasicMaterial({color:G,transparent:true,opacity:.9,blending:AD}));fl.position.set(2,.15,0);g.add(fl);
+  const N=26,p=mkPts(N,.22);g.add(p);
+  return(lv,T)=>{gb.rotation.y=T*.25;fl.scale.y=.2+.8*(1-lv);hz.material.opacity=.15+.55*(1-lv);
+   const on=Math.round(N*(1-lv));for(let i=0;i<N;i++){if(i>=on){setP(p,i,0,OFF,0);continue}const ph=(T*.25+rnd(i,1))%1;setP(p,i,(rnd(i,2)-.5)*2.2+Math.sin(T+i)*.2,2.4+ph*1.6,(rnd(i,3)-.5)*1.6)}p.geometry.attributes.position.needsUpdate=true}},
+ // 14: Meer mit Plastik und Fischen
+ g=>{const wv=new THREE.Mesh(new THREE.PlaneGeometry(4.4,2.6,22,10),new THREE.MeshBasicMaterial({color:G,wireframe:true,transparent:true,opacity:.55,blending:AD}));wv.rotation.x=-Math.PI/2;wv.position.y=1.6;g.add(wv);
+  const fs=[0,1,2,3,4].map(()=>{const f=new THREE.Group(),b=wire(new THREE.SphereGeometry(.3,8,6));b.scale.x=1.7;const t=wire(new THREE.ConeGeometry(.2,.45,4));t.rotation.z=-Math.PI/2;t.position.x=-.7;f.add(b,t);g.add(f);return f});
+  const N=34,p=mkPts(N,.2);g.add(p);const pa=wv.geometry.attributes.position;
+  return(lv,T)=>{for(let k=0;k<pa.count;k++)pa.setZ(k,Math.sin(pa.getX(k)*1.4+T*1.6)*.12+Math.cos(pa.getY(k)*2+T)*.08);pa.needsUpdate=true;
+   fs.forEach((f,i)=>{const a=T*(.4+i*.05)+i*1.3;f.scale.setScalar(sm(cl(lv*6-i*.9))||.001);f.position.set(Math.cos(a)*1.6,.45+i*.2,Math.sin(a)*.9);f.rotation.y=-a-Math.PI/2});
+   const on=Math.round(N*(1-lv));for(let i=0;i<N;i++){if(i>=on){setP(p,i,0,OFF,0);continue}setP(p,i,(rnd(i,1)-.5)*4+Math.sin(T*.7+i)*.2,.2+rnd(i,2)*1.2+Math.sin(T+i*2)*.08,(rnd(i,3)-.5)*2.2)}p.geometry.attributes.position.needsUpdate=true}},
+ // 15: Baum wächst, Insektenhotel, Insekten kommen
+ g=>{g.add(new THREE.LineLoop(circ(2,0),LM()));const tr=new THREE.Group();tr.position.x=-.4;g.add(tr);
+  const tk=wire(new THREE.CylinderGeometry(.14,.2,1.3,8));tk.position.y=.65;const cr=wire(new THREE.IcosahedronGeometry(.95,1),1);cr.position.y=1.9;tr.add(tk,cr);
+  const ht=wire(new THREE.BoxGeometry(.9,1.1,.4,2,3,1),1);ht.position.set(1.4,.55,0);g.add(ht);
+  const N=14,p=mkPts(N,.2);g.add(p);
+  return(lv,T)=>{tr.scale.setScalar(.3+.7*sm(lv));cr.rotation.y=T*.2;
+   const on=Math.round(N*lv);for(let i=0;i<N;i++){if(i>=on){setP(p,i,0,OFF,0);continue}const a=T*(.8+rnd(i,1))+i*2,r=.8+rnd(i,2)*.6;setP(p,i,1.4+Math.cos(a)*r,.5+rnd(i,3)*1.2+Math.sin(a*1.7)*.15,Math.sin(a)*r)}p.geometry.attributes.position.needsUpdate=true}}];
+const wl=WE.map((d,i)=>{const a=Math.PI/4+i*Math.PI/2,pos=new V(Math.cos(a)*7.6,YA,Math.sin(a)*7.6),g=new THREE.Group();g.position.copy(pos);W.add(g);
+ const upd=BUILD[i](g),mats=[];g.traverse(o=>{if(o.material&&o.material.color)mats.push(o.material)});
+ const gl=spr(5,.25,G);gl.position.y=1.2;g.add(gl);mats.push(gl.material);invis(1.9,{t:'w',i},g).position.y=1.2;
+ const lm=new THREE.LineBasicMaterial({color:G,transparent:true,opacity:.15,blending:AD});W.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V(0,YA,0),pos]),lm));
+ const an=new THREE.Object3D();an.position.y=-.35;g.add(an);
+ return{g,upd,mats,gl,lm,pos,d,lv:0,dv:0,k:1,fl:0,pc:-1,lb:mkLab('SDG '+d.id+' · '+d.c,'',an,'20%')}});
+// Wirkungsstrahl, Kind und Spur
+const BM=WE.map(()=>{const g=new THREE.BufferGeometry().setFromPoints([new V(),new V()]),m=new THREE.LineBasicMaterial({color:G,transparent:true,opacity:0,blending:AD}),l=new THREE.Line(g,m);l.frustumCulled=false;W.add(l);const p=spr(1.4,0,G);W.add(p);return{g,m,p,on:false,t:0,s:0}});
+const kid=spr(1.5,1,G),kc=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));kid.add(kc);W.add(kid);
+const tr=[];for(let i=0;i<50;i++){const s=spr(1,0,G);W.add(s);tr.push(s)}
+// Zustand
+let prog=0,playing=false,mode='both',sel=null,lastIdx=0,lastSp=0,yaw=.5,pitch=.38,zoom=1,drag=null,hov=null,lastHtml='',auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const info=$('#info'),sl=$('#sl'),pv=$('#pv'),bPl=$('#bPl');
+function html(act){
+ if(sel&&sel.t==='r')return'<h2>SDG 4 · Hochwertige Bildung</h2><p>Unterziel 4.7: Bildung für nachhaltige Entwicklung. Der Ring umschließt den ganzen Quest: Bildung ist der Rahmen, in dem Kinder für SDG 12 bis 15 aktiv werden.</p>';
+ if(sel&&sel.t==='w'){const w=wl[sel.i];return'<h2>SDG '+w.d.id+'</h2><p><b>'+w.d.n+'</b></p><p>Beispiel aus EcoQuest: '+w.d.ex+'</p><p>So verändert sich die Welt: '+w.d.fx+'</p><p style="opacity:.7">Jeder der fünf Schritte schickt einen Impuls hierher.</p>'}
+ const i=sel&&sel.t==='st'?sel.i:act,s=ST[i];return'<h2>'+s.n+'</h2><p>'+(s.s==='d'?'Digitaler':'Analoger')+' Strang · Schritt '+(i+1)+' von 5</p><p>'+s.t+'</p><p style="opacity:.7">Sendet einen Impuls an SDG 12, 13, 14 und 15. Klick löst ihn aus.</p>'}
+function setInfo(act){const h=html(act),d=sel&&sel.t==='st'?ST[sel.i].s==='d':(!sel&&ST[act].s==='d');if(h!==lastHtml){info.innerHTML=h;lastHtml=h}info.classList.toggle('d',!!d)}
+const rc=new THREE.Raycaster(),m2=new THREE.Vector2();
+function pick(e){m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(m2,cam);const h=rc.intersectObjects(hits,false)[0];return h?h.object.userData:null}
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;yaw+=dx*.008;pitch=cl(pitch+dy*.006,-.1,1.2);return}
+ const o=pick(e);hov=o;cv.style.cursor=o?'pointer':'grab'});
+cv.addEventListener('pointerup',e=>{const was=drag;drag=null;if(!was||was.m>6)return;const o=pick(e);
+ sel=(o&&sel&&o.t===sel.t&&o.i===sel.i)?null:o;if(o&&o.t==='st')fire(o.i)});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom+e.deltaY*.001,.6,1.5)},{passive:false});
+const GN=[.08,.08,.16,.08,.08];
+function land(i){const b=BM[i],w=wl[i];w.lv=Math.min(1,w.lv+GN[b.s]);w.fl=1;b.on=false;b.m.opacity=0;b.p.material.opacity=0}
+const fire=st=>BM.forEach((b,i)=>{if(b.on)land(i);b.on=true;b.t=-i*.1;b.s=st});
+const setPlay=p=>{playing=p;bPl.textContent=p?'❚❚ Pause':'▶ Quest starten'};
+bPl.onclick=()=>setPlay(!playing);
+sl.oninput=e=>{setPlay(false);prog=e.target.value/100};
+$('#bRs').onclick=()=>{wl.forEach(w=>w.lv=0);prog=0;lastIdx=0;setPlay(true);fire(0)};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b))});
+function resize(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const v=new V(),pt=new V(),bt=new V(),UP=new V(0,1.2,0),clk=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clk.getDelta(),.1),T=clk.elapsedTime;
+ if(playing){prog=(prog+dt/3)%5}
+ if(auto&&!drag)yaw+=dt*.1;W.rotation.y=yaw;ring.rotation.y=T*.15;
+ const idx=Math.floor(prog),f=prog-idx,u=idx+sm(cl((f-.4)/.6)),act=f<.55?idx:(idx+1)%5;
+ if(idx!==lastIdx){lastIdx=idx;if(playing)fire(idx)}
+ if(playing)sl.value=prog*100;pv.textContent=ST[act].n;
+ curve.getPoint((u/5)%1,pt);kid.position.copy(pt);tc.copy(G).lerp(A,cl((pt.y-YA)/(YD-YA)));kid.material.color.copy(tc);
+ const k2=1+.15*Math.sin(T*6);kid.scale.set(1.5*k2,1.5*k2,1);
+ if(playing&&T-lastSp>.05){lastSp=T;const s=tr.find(s=>s.material.opacity<=.01);if(s){s.position.copy(pt);s.material.color.copy(tc);s.material.opacity=.7}}
+ tr.forEach(s=>{if(s.material.opacity>0){s.material.opacity=Math.max(0,s.material.opacity-dt*.9);const q=.4+s.material.opacity*1.2;s.scale.set(q,q,1)}});
+ const dA=mode==='digital'?.2:1,dD=mode==='analog'?.2:1;
+ planes.forEach(p=>{const d=p.s==='digital'?dD:dA;p.mats.forEach(([m,b])=>m.opacity=b*d);p.lb.e.style.setProperty('--dim',d)});
+ sts.forEach((s,i)=>{const d=s.d.s==='d'?dD:dA,tk=s.base*(i===act?1.35:1)*(hov&&hov.t==='st'&&hov.i===i?1.2:1);s.k+=(tk-s.k)*.15;s.gl.scale.set(1.7*s.k,1.7*s.k,1);s.core.scale.setScalar(s.k);s.gl.material.opacity=.9*d;s.lb.e.style.setProperty('--dim',d)});
+ BM.forEach((b,i)=>{if(!b.on)return;b.t+=dt;if(b.t<=0)return;const q=Math.min(1,b.t/.9),a=sp[b.s],e=bt.copy(wl[i].pos).add(UP),pa=b.g.attributes.position;
+  tc.copy(ST[b.s].s==='d'?A:G);b.m.color.copy(tc);b.p.material.color.copy(tc);
+  pa.setXYZ(0,a.x,a.y,a.z);pa.setXYZ(1,e.x,e.y,e.z);pa.needsUpdate=true;b.m.opacity=.8*(1-q*.6);
+  b.p.position.lerpVectors(a,e,q);b.p.material.opacity=1-q*.3;if(q>=1)land(i)});
+ wl.forEach((w,i)=>{const on=sel&&sel.t==='w'&&sel.i===i;w.dv+=(w.lv-w.dv)*.04;w.fl=Math.max(0,w.fl-dt*1.5);
+  tc.copy(BAD).lerp(G,w.dv).lerp(WH,w.fl*.7);w.mats.forEach(m=>m.color.copy(tc));w.upd(w.dv,T);
+  w.k+=((on?1.1:1)*(hov&&hov.t==='w'&&hov.i===i?1.05:1)*(1+w.fl*.08)-w.k)*.15;w.g.scale.setScalar(w.k);
+  w.gl.material.opacity=.15+.3*w.dv+.5*w.fl;w.lm.color.copy(tc);w.lm.opacity=on?.55:.15;
+  const hx='#'+tc.getHexString();w.lb.e.style.color=hx;w.lb.e.style.textShadow='0 0 8px '+hx});
+ setInfo(act);
+ const d=Math.max(17,23/cam.aspect)*zoom;cam.position.set(0,Math.sin(pitch)*d,Math.cos(pitch)*d);cam.lookAt(0,-.3,0);
+ scene.updateMatrixWorld();const Wd=innerWidth,H=innerHeight;
+ anchors.forEach(a=>{a.o.getWorldPosition(v);v.project(cam);a.e.style.transform='translate('+((v.x*.5+.5)*Wd|0)+'px,'+((-v.y*.5+.5)*H|0)+'px) translate(-50%,'+a.dy+')'});
+ rd.render(scene,cam);requestAnimationFrame(loop)}
+// HUD und Texte: Taste T blendet leicht versetzt ein/aus (wie in den anderen Frames)
+let hudOn=false;
+function setHud(v){hudOn=v;document.querySelectorAll('header,#info,#panel,.lab').forEach((e,i)=>e.style.setProperty('--d',v?Math.min(i,24)*55+'ms':'0s'));document.body.classList.toggle('hud-on',v)}
+// Start: nur das rotierende Modell. Beim ersten T erscheinen die Texte, danach starten die Pulse.
+let started=false;
+function startQuest(){if(started)return;started=true;setTimeout(()=>{if(!hudOn){started=false;return}prog=0;lastIdx=0;setPlay(true);fire(0)},1500)}
+addEventListener('keydown',e=>{if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){setHud(!hudOn);if(hudOn)startQuest()}});
+setPlay(false);
+loop();
+</script>
+</body>
+</html>
