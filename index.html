@@ -245,7 +245,8 @@
 
   /* ---------- Punkte auf der Kugel (Fibonacci) ---------- */
   const N = 7000;
-  const pos = [], glyph = [], col = [], seed = [];
+  const pos = [], glyph = [], col = [], seed = [], start = [], delay = [], wait = [];
+  const fly = isLandPt => { wait.push(0); const a = Math.random() * 6.2832, b = Math.acos(2 * Math.random() - 1), r = 1.4 + Math.random() * 3.4; start.push(Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r); delay.push(isLandPt ? Math.random() * 0.35 : 0.2 + Math.random() * 0.4); };
   const CY = [0.0, 0.94, 1.0], GR = [0.22, 1.0, 0.08];   // Wasser = cyan, Land = grün
   const GA = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -263,6 +264,7 @@
     const c = land ? GR : CY;
     col.push(c[0], c[1], c[2]);
     seed.push(Math.random());
+    fly(land);
   }
   // Inselstaaten und Inselgruppen: kleine grüne Buchstaben-Cluster [lat, lon, Anzahl]
   const ISLANDS = [
@@ -278,35 +280,59 @@
       glyph.push(Math.floor(Math.random() * CHARS.length));
       col.push(GR[0], GR[1], GR[2]);
       seed.push(Math.random());
+      fly(true);
     }
+  });
+  // Wartezustand: drei Buchstaben (B, H, T) schweben allein im Dunkeln
+  [[1, -1.5, .35, .2], [7, 0, -.25, .6], [19, 1.4, .4, -.2]].forEach(([g, X, Y, Z], k) => {
+    const i = Math.floor(glyph.length * (0.25 + 0.25 * k)), cs = Math.cos(1), sn = Math.sin(1);
+    glyph[i] = g; wait[i] = 1; seed[i] = 0; delay[i] = 0;
+    start[i * 3] = X * cs - Z * sn; start[i * 3 + 1] = Y; start[i * 3 + 2] = X * sn + Z * cs;
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aGlyph',   new THREE.Float32BufferAttribute(glyph, 1));
   geo.setAttribute('aColor',   new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('aSeed',    new THREE.Float32BufferAttribute(seed, 1));
+  geo.setAttribute('aStart',   new THREE.Float32BufferAttribute(start, 3));
+  geo.setAttribute('aDelay',   new THREE.Float32BufferAttribute(delay, 1));
+  geo.setAttribute('aWait',    new THREE.Float32BufferAttribute(wait, 1));
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uAtlas: {value: atlas},
       uSize:  {value: 12},
       uDist:  {value: 4},
-      uTime:  {value: 0}
+      uTime:  {value: 0},
+      uAssemble: {value: 1},
+      uWait: {value: 0}
     },
     vertexShader: `
       attribute float aGlyph; attribute vec3 aColor; attribute float aSeed;
-      uniform float uSize, uDist, uTime;
+      attribute vec3 aStart; attribute float aDelay; attribute float aWait;
+      uniform float uSize, uDist, uTime, uAssemble, uWait;
       varying float vGlyph; varying vec3 vColor; varying float vAlpha;
       void main(){
-        vec4 wp = modelMatrix * vec4(position, 1.0);
+        float p = clamp((uAssemble - aDelay * 0.5) / 0.5, 0.0, 1.0);
+        p = p * p * (3.0 - 2.0 * p);
+        float ang = (1.0 - p) * (1.0 + aSeed * 1.6);
+        float cs = cos(ang), sn = sin(ang);
+        vec3 s0 = vec3(aStart.x * cs + aStart.z * sn, aStart.y, -aStart.x * sn + aStart.z * cs);
+        vec3 pp = mix(s0, position, p);
+        pp += vec3(sin(uTime * 0.7 + aStart.x * 3.0), cos(uTime * 0.55 + aStart.y * 4.0), sin(uTime * 0.45 + aStart.z * 5.0)) * 0.2 * aWait * uWait;
+        vec4 wp = modelMatrix * vec4(pp, 1.0);
         vec3 n  = normalize(mat3(modelMatrix) * position);
         vec3 v  = normalize(cameraPosition - wp.xyz);
         float f = dot(n, v);
-        vAlpha  = mix(0.10, 1.0, smoothstep(-0.05, 0.35, f));
+        float face = mix(0.10, 1.0, smoothstep(-0.05, 0.35, f));
+        vAlpha  = mix(0.75, face, p);
         vAlpha *= 0.82 + 0.18 * sin(uTime * 2.0 + aSeed * 40.0);
+        vAlpha *= smoothstep(aSeed * 0.28, aSeed * 0.28 + 0.05, uAssemble + 0.035);
+        vAlpha *= mix(1.0, aWait, uWait);
+        vAlpha  = mix(vAlpha, 1.0, aWait * uWait);
         vec4 mv = viewMatrix * wp;
         gl_Position  = projectionMatrix * mv;
-        gl_PointSize = uSize * uDist / -mv.z * (0.75 + 0.35 * max(f, 0.0));
+        gl_PointSize = uSize * uDist / -mv.z * mix(0.9, 0.75 + 0.35 * max(f, 0.0), p) * (1.0 + 1.6 * aWait * uWait);
         vGlyph = aGlyph; vColor = aColor;
       }`,
     fragmentShader: `
@@ -453,10 +479,13 @@
   const RED = new THREE.Color(0xff3d71);
   const bubbles = [], MAXB = 18;
   let hudK = 0;                                  // weiches Ein-/Ausblenden der Linien
-  let spawnT = 0.8, clock = 0;
+  let spawnT = 0.8, clock = 0, pressAuto = true, holdScale = 1;
 
-  function spawnBubble() {
-    let lat, lon, tries = 0;
+  function spawnBubble(front) {
+    let lat, lon, tries = 0, outer = 0;
+    const facing = (la, lo) => toXYZ(la, lo).applyMatrix4(spin.matrixWorld).normalize().dot(camera.position.clone().normalize()) > 0.5;
+    do {
+    tries = 0;
     if (Math.random() < 0.3) {             // Inselstaaten besonders oft betroffen
       const is = ISLANDS[Math.floor(Math.random() * ISLANDS.length)];
       lat = is[0] + (Math.random() - .5) * 3; lon = is[1] + (Math.random() - .5) * 3;
@@ -465,6 +494,8 @@
       lon = Math.random() * 360 - 180;
       tries++;
     } while (tries < 8 && !isLand(lon, lat) && Math.random() < 0.85);
+    outer++;
+    } while (front && outer < 40 && !facing(lat, lon));
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: bubTex, color: RED.clone(), transparent: true, opacity: 0,
       depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
@@ -508,8 +539,8 @@
     hudK += ((hudOn ? 1 : 0) - hudK) * (1 - Math.exp(-dt * 4));
 
     // neue Blasen: Druck schwillt in Wellen an und ab
-    spawnT -= dt;
-    if (spawnT <= 0) {
+    if (pressAuto) spawnT -= dt;
+    if (pressAuto && spawnT <= 0) {
       const wave = 0.5 + 0.5 * Math.sin(clock * 0.25);
       spawnT = 0.35 + (1 - wave) * 0.9 + Math.random() * 0.3;
       if (bubbles.filter(b => b.state === 'live').length < MAXB) spawnBubble();
@@ -585,7 +616,7 @@
             const d = Math.hypot(b.sx - sx, b.sy - sy) * (0.85 + Math.random() * 0.3);
             if (d < bd) { bd = d; best = b; }
           }
-          if (best) { a.tgt = best; best.claimed = a; a.hold = 0; a.holdT = 1.3 + Math.random() * 1.0; a.last = null; }
+          if (best) { a.tgt = best; best.claimed = a; a.hold = 0; a.holdT = (1.3 + Math.random() * 1.0) * holdScale; a.last = null; }
           else a.cool = 0.2;
         }
       }
@@ -598,6 +629,7 @@
           if (a.hold >= a.holdT) {                      // Blase lösen
             const b = a.tgt;
             b.state = 'resolve'; b.tint.copy(a.col); b.claimed = null;
+            if (window.GLOBE_API && window.GLOBE_API.onResolve) window.GLOBE_API.onResolve();
             a.last = b; a.tgt = null; a.flash = 1; a.cool = 0.3 + Math.random() * 0.3;
             locked = false;
           }
@@ -628,10 +660,16 @@
     });
   }
 
+  function clearBubbles() {
+    bubbles.forEach(b => { b.fx.g.remove(); spin.remove(b.sp); b.sp.material.dispose(); });
+    bubbles.length = 0;
+    ANCHORS.forEach(a => { a.tgt = null; a.last = null; });
+  }
+
   for (let i = 0; i < 8; i++) { spawnBubble(); bubbles[bubbles.length - 1].age = 1 + Math.random() * 3; }
 
-  /* ---------- Loop ---------- */
-  let prev = performance.now();
+/* ---------- Loop ---------- */
+let prev = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (!dragging) {
@@ -643,8 +681,22 @@
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  window.GLOBE_API = {
+    spin, tilt, camera,
+    setHud, setOpen,
+    boost: v => { vel = v; },
+    getBaseZ: () => camera.position.z,
+    setAssemble: v => { mat.uniforms.uAssemble.value = v; },
+    setWait: v => { mat.uniforms.uWait.value = v; },
+    spawn: () => spawnBubble(true),
+    clearBubbles,
+    setPressure: on => { pressAuto = on; },
+    setHoldScale: v => { holdScale = v; },
+    onResolve: null
+  };
   requestAnimationFrame(frame);
 })();
 </script>
+<script src="trailer.js"></script>
 </body>
 </html>
