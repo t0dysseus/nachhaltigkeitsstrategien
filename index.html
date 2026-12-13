@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Landingpage – Buchstaben-Erde</title>
+<title>Nachhaltigkeitsstrategien</title>
 <style>
   :root{
     --bg:#02060a;
@@ -81,6 +81,13 @@
     opacity:0;pointer-events:none;transition:opacity .35s}
   .veil.on{opacity:1;pointer-events:auto}
 
+  /* Start: nur die Erde. Taste T blendet Rahmen und Hinweis leicht versetzt ein */
+  .frame,.hint{opacity:0;visibility:hidden;translate:var(--ox,0) var(--oy,14px);
+    transition:opacity .3s ease,translate .3s ease,visibility 0s linear .3s}
+  body.hud-on .frame,body.hud-on .hint{opacity:1;visibility:visible;translate:0 0;
+    transition:opacity .5s ease var(--d,0s),translate .6s cubic-bezier(.2,.9,.3,1.15) var(--d,0s),visibility 0s linear var(--d,0s)}
+  .tl{--ox:-26px;--oy:-26px}.tr{--ox:26px;--oy:-26px}.bl{--ox:-26px;--oy:26px}.br{--ox:26px;--oy:26px}
+
   .hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;
     font-size:11px;letter-spacing:.12em;color:rgba(0,240,255,.55);pointer-events:none;
     text-shadow:0 0 8px rgba(0,240,255,.6)}
@@ -120,21 +127,21 @@
 <!-- IFRAME 1 · oben links -->
 <div class="frame tl cy" id="frame1">
   <div class="bar"><i></i>Multi-Level-Perspektive</div>
-  <iframe title="Format 1"
+  <iframe title="Multi-Level-Perspektive"
     src="https://t0dysseus.github.io/nachhaltigkeitsstrategien/mlp.html"></iframe>
 </div>
 
 <!-- IFRAME 2 · oben rechts -->
 <div class="frame tr gr" id="frame2">
   <div class="bar"><i></i>Donut</div>
-  <iframe title="Format 2"
+  <iframe title="Donut"
     src="https://t0dysseus.github.io/nachhaltigkeitsstrategien/donut.html"></iframe>
 </div>
 
 <!-- IFRAME 3 · unten links -->
 <div class="frame bl gr" id="frame3">
   <div class="bar"><i></i>Gen Beta</div>
-  <iframe title="Format 3"
+  <iframe title="Gen Beta"
     src="https://t0dysseus.github.io/nachhaltigkeitsstrategien/genbeta.html"></iframe>
 </div>
 
@@ -149,7 +156,6 @@
 <!-- ======================================================================= -->
 <!-- ==================== IFRAME-BLOCK  ENDE ================================ -->
 <!-- ======================================================================= -->
-
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -373,6 +379,21 @@
   veil.addEventListener('click', () => { if (openFrame) setOpen(openFrame, false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && openFrame) setOpen(openFrame, false); });
 
+  /* ---------- Taste T: Rahmen und Linien ein/aus ---------- */
+  let hudOn = false;
+  const hudFrames = [...document.querySelectorAll('.frame')], hintEl = document.querySelector('.hint');
+  function setHud(on) {
+    hudOn = on;
+    if (!on && openFrame) setOpen(openFrame, false);
+    hudFrames.forEach((e, i) => e.style.setProperty('--d', on ? i * 150 + 'ms' : '0s'));
+    hintEl.style.setProperty('--d', on ? '650ms' : '0s');
+    document.body.classList.toggle('hud-on', on);
+    ANCHORS.forEach((a, i) => { a.cool = on ? 1.0 + i * 0.4 : 0.6; });   // Linien starten nach den Rahmen
+  }
+  addEventListener('keydown', e => {
+    if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) setHud(!hudOn);
+  });
+
   /* ---------- Größe ---------- */
   const halo = document.getElementById('halo'), rim = document.getElementById('rim');
   let W = 1, H = 1, PXU = 300;
@@ -432,6 +453,7 @@
   })();
   const RED = new THREE.Color(0xff3d71);
   const bubbles = [], MAXB = 18;
+  let hudK = 0;                                  // weiches Ein-/Ausblenden der Linien
   let spawnT = 0.8, clock = 0;
 
   function spawnBubble() {
@@ -484,6 +506,7 @@
   function updateLinks(time, dt) {
     scene.updateMatrixWorld();
     clock += dt;
+    hudK += ((hudOn ? 1 : 0) - hudK) * (1 - Math.exp(-dt * 4));
 
     // neue Blasen: Druck schwillt in Wellen an und ab
     spawnT -= dt;
@@ -526,14 +549,17 @@
 
     // Linien
     ANCHORS.forEach(a => {
-      if (a.el.classList.contains('open')) {          // Rahmen vergrößert: Linie ruht
+      const isOpen = a.el.classList.contains('open');
+      if (!hudOn || isOpen) {                          // aus oder Rahmen vergrößert: Linie lässt los
         if (a.tgt) { if (a.tgt.claimed === a) a.tgt.claimed = null; a.tgt = null; }
         a.last = null; a.cool = 0.6;
+      }
+      if (isOpen || hudK < 0.01) {
         a.line.setAttribute('stroke-opacity', 0); a.dot.setAttribute('opacity', 0);
         a.ring.setAttribute('opacity', 0); a.end.setAttribute('opacity', 0);
         return;
       }
-      a.end.setAttribute('opacity', 1);
+      a.end.setAttribute('opacity', hudK.toFixed(2));
       a.obj.getWorldPosition(v);
       n.copy(v).normalize();
       tc.copy(camera.position).sub(v).normalize();
@@ -589,19 +615,21 @@
 
       const engaged = a.tgt || (a.last && !a.last.dead);
       a.line.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} L${a.ex.toFixed(1)} ${a.ey.toFixed(1)}`);
-      a.line.setAttribute('stroke-opacity', a.op.toFixed(2));
+      a.line.setAttribute('stroke-opacity', (a.op * hudK).toFixed(2));
       a.line.setAttribute('stroke-width', (1.2 + 3.2 * a.flash).toFixed(2));
       a.line.setAttribute('stroke-dasharray', (engaged || hvis > 0.5) ? 'none' : '3 7');
       a.dot.setAttribute('cx', a.ex); a.dot.setAttribute('cy', a.ey);
-      a.dot.setAttribute('opacity', a.op.toFixed(2));
+      a.dot.setAttribute('opacity', (a.op * hudK).toFixed(2));
       const pulse = 1 + 0.35 * Math.sin(time * 3 + a.lat);
       const rr = locked ? 8 + 16 * (1 - a.hold / a.holdT) : 8 * pulse;
       a.ring.setAttribute('cx', a.ex); a.ring.setAttribute('cy', a.ey);
       a.ring.setAttribute('r', (rr + a.flash * 14).toFixed(1));
-      a.ring.setAttribute('opacity', (a.op * 0.8).toFixed(2));
+      a.ring.setAttribute('opacity', (a.op * 0.8 * hudK).toFixed(2));
       a.end.setAttribute('x', sx - 3.5); a.end.setAttribute('y', sy - 3.5);
     });
   }
+
+  for (let i = 0; i < 8; i++) { spawnBubble(); bubbles[bubbles.length - 1].age = 1 + Math.random() * 3; }
 
   /* ---------- Loop ---------- */
   let prev = performance.now();
